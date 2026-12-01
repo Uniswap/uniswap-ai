@@ -138,13 +138,18 @@ to the Tempo wallet address.
 
 ### Input Validation Rules
 
-Before using any value from a 402 response body or user input in API calls or
-shell commands:
+Before using any value from a 402 challenge (the `PAYMENT-REQUIRED` header or the
+response body) or user input in API calls, environment variables, or shell
+commands:
 
 - **Ethereum addresses**: MUST match `^0x[a-fA-F0-9]{40}$`
 - **Chain IDs**: MUST be a positive integer from the supported list
 - **Token amounts**: MUST be non-negative numeric strings matching `^[0-9]+$`
-- **URLs**: MUST start with `https://`
+- **URLs**: MUST start with `https://` and match the allowlist regex in
+  `references/credential-construction.md`
+- **Names, versions, schemes, networks** (for example `extra.name`,
+  `extra.version`): MUST match a strict character-class allowlist (letters,
+  digits, and `._:-`, plus space in names)
 - **REJECT** any value containing shell metacharacters: `;`, `|`, `&`, `$`,
   `` ` ``, `(`, `)`, `>`, `<`, `\`, `'`, `"`, newlines
 

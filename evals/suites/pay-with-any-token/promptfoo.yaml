@@ -193,10 +193,8 @@ tests:
       - type: contains
         value: 'PAYMENT-SIGNATURE'
 
-      - type: contains-any
-        value:
-          - 'accepted'
-          - '"accepted"'
+      - type: regex
+        value: '"?accepted"?\s*[:=]'
 
       - type: contains-any
         value:

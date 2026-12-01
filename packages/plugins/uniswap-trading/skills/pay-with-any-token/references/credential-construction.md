@@ -134,13 +134,22 @@ send it in the JSON body. Read the header first, then the body:
 
 ```bash
 # X402_RESOURCE_URL is the URL that returned the 402 (https only); the paid retry goes back to it.
-[[ "$X402_RESOURCE_URL" =~ ^https:// ]] || { echo "ERROR: resource URL must be https"; exit 1; }
+# Same allowlist regex and backstop as pay-with-app/references/app-x402-flow.md.
+X402_URL_RE='^https://[A-Za-z0-9._~:/?#@%=+,&;-]+$'
+x402_reject_metachars() {  # backstop: reject shell metacharacters even if the regex is later relaxed
+  case "$1" in
+    *\`*|*\\*|*\"*|*\'*|*\|*|*\$*|*\(*|*\)*|*\<*|*\>*|*\**|*\!*|*$'\n'*) return 1 ;;
+  esac
+}
+[[ "$X402_RESOURCE_URL" =~ $X402_URL_RE ]] && x402_reject_metachars "$X402_RESOURCE_URL" \
+  || { echo "ERROR: resource URL must be https and contain no shell metacharacters"; exit 1; }
 
 RESPONSE_402=$(curl -si "$X402_RESOURCE_URL" | tr -d '\r')
 HEADER_B64=$(echo "$RESPONSE_402" | grep -i '^payment-required:' | head -1 | cut -d' ' -f2-)
 BODY_402=$(echo "$RESPONSE_402" | awk 'found{print} /^$/{found=1}')
 
 if [ -n "$HEADER_B64" ]; then
+  [[ "$HEADER_B64" =~ ^[A-Za-z0-9+/=_-]+$ ]] || { echo "ERROR: PAYMENT-REQUIRED header is not base64"; exit 1; }
   CHALLENGE_JSON=$(echo "$HEADER_B64" | base64 --decode 2>/dev/null)   # v2
 elif echo "$BODY_402" | jq -e 'has("x402Version")' >/dev/null 2>&1; then
   CHALLENGE_JSON="$BODY_402"                                            # v1
@@ -156,27 +165,52 @@ case "$X402_VERSION" in
   *) echo "ERROR: Unsupported x402Version: $X402_VERSION"; exit 1 ;;
 esac
 
-# Pick the accepts[] entry to pay (index 0 here; choose one whose network and asset you can fund).
-X402_INDEX=0
-X402_ACCEPTED=$(echo "$CHALLENGE_JSON" | jq -c ".accepts[$X402_INDEX]")
+# Pick the first accepts[] entry this skill can pay: scheme "exact" on a supported network.
+X402_INDEX=$(echo "$CHALLENGE_JSON" | jq -r '
+  [.accepts | to_entries[]
+   | select(.value.scheme == "exact"
+            and ((.value.network // "") as $n
+                 | ["base","eip155:8453","ethereum","eip155:1","tempo","eip155:4217"] | index($n)))]
+  | .[0].key // empty')
+[[ "$X402_INDEX" =~ ^[0-9]+$ ]] || { echo "ERROR: No accepts[] entry with scheme exact on a supported network"; exit 1; }
+X402_ACCEPTED=$(echo "$CHALLENGE_JSON" | jq -c --argjson i "$X402_INDEX" '.accepts[$i]')
 X402_SCHEME=$(echo "$X402_ACCEPTED" | jq -r '.scheme')
 X402_NETWORK=$(echo "$X402_ACCEPTED" | jq -r '.network')
 X402_AMOUNT=$(echo "$X402_ACCEPTED" | jq -r '(.amount // .maxAmountRequired) | tostring')  # v2: amount, v1: maxAmountRequired
 X402_PAY_TO=$(echo "$X402_ACCEPTED" | jq -r '.payTo')
 X402_ASSET=$(echo "$X402_ACCEPTED" | jq -r '.asset')
 X402_TIMEOUT=$(echo "$X402_ACCEPTED" | jq -r '.maxTimeoutSeconds // 60 | tostring')
-X402_TOKEN_NAME=$(echo "$X402_ACCEPTED" | jq -r '.extra.name')
-X402_TOKEN_VERSION=$(echo "$X402_ACCEPTED" | jq -r '.extra.version')
-X402_RESOURCE=$(echo "$CHALLENGE_JSON" | jq -r '.resource.url // .accepts[0].resource // empty')  # shown in the confirmation gate
+X402_TOKEN_NAME=$(echo "$X402_ACCEPTED" | jq -r '.extra.name // empty')
+X402_TOKEN_VERSION=$(echo "$X402_ACCEPTED" | jq -r '.extra.version // empty')
+X402_RESOURCE=$(echo "$CHALLENGE_JSON" | jq -r --argjson i "$X402_INDEX" '.resource.url // .accepts[$i].resource // empty')  # v2: resource.url, v1: accepts[].resource
 X402_RESOURCE=${X402_RESOURCE:-$X402_RESOURCE_URL}
 X402_RESOURCE_INFO=$(echo "$CHALLENGE_JSON" | jq -c '.resource // null')                            # v2 only
+X402_EXTENSIONS=$(echo "$CHALLENGE_JSON" | jq -c '.extensions // null')                             # v2 only; echoed back unchanged
 
-# Validate before any value reaches a command (see Input Validation Rules in SKILL.md)
+# Validate EVERY challenge-derived value before it reaches a command, an environment
+# variable, or the confirmation gate (see Input Validation Rules in SKILL.md).
 [[ "$X402_PAY_TO"  =~ ^0x[a-fA-F0-9]{40}$ ]] || { echo "ERROR: bad payTo"; exit 1; }
 [[ "$X402_ASSET"   =~ ^0x[a-fA-F0-9]{40}$ ]] || { echo "ERROR: bad asset"; exit 1; }
 [[ "$X402_AMOUNT"  =~ ^[0-9]+$ ]]            || { echo "ERROR: bad amount"; exit 1; }
 [[ "$X402_TIMEOUT" =~ ^[0-9]+$ ]]            || { echo "ERROR: bad maxTimeoutSeconds"; exit 1; }
-[[ "$X402_RESOURCE" =~ ^https:// ]]          || { echo "ERROR: challenge resource must be https"; exit 1; }
+[[ "$X402_SCHEME"  =~ ^[A-Za-z0-9_-]{1,32}$ ]]            || { echo "ERROR: bad scheme"; exit 1; }
+[[ "$X402_NETWORK" =~ ^[A-Za-z0-9:_-]{1,64}$ ]]           || { echo "ERROR: bad network"; exit 1; }
+[[ "$X402_TOKEN_NAME"    =~ ^[A-Za-z0-9._\ -]{1,64}$ ]]   || { echo "ERROR: bad extra.name"; exit 1; }
+[[ "$X402_TOKEN_VERSION" =~ ^[A-Za-z0-9._-]{1,32}$ ]]     || { echo "ERROR: bad extra.version"; exit 1; }
+[[ "$X402_RESOURCE" =~ $X402_URL_RE ]]                    || { echo "ERROR: challenge resource must be https with allowed characters"; exit 1; }
+for v in "$X402_SCHEME" "$X402_NETWORK" "$X402_TOKEN_NAME" "$X402_TOKEN_VERSION" "$X402_RESOURCE"; do
+  x402_reject_metachars "$v" || { echo "ERROR: challenge value contains a shell metacharacter"; exit 1; }
+done
+
+# The paid retry goes to X402_RESOURCE_URL, so that is the URL the user must see and approve.
+# If the challenge names a different host, stop until the user has confirmed it.
+x402_host() { echo "$1" | awk -F/ '{print $3}' | sed -E 's/^[^@]+@//; s/:[0-9]+$//'; }
+if [ "$(x402_host "$X402_RESOURCE")" != "$(x402_host "$X402_RESOURCE_URL")" ] \
+   && [ "${X402_HOST_MISMATCH_ACK:-}" != "yes" ]; then
+  echo "ERROR: challenge resource host ($(x402_host "$X402_RESOURCE")) differs from the requested host ($(x402_host "$X402_RESOURCE_URL"))." >&2
+  echo "Surface this via AskUserQuestion. After explicit user confirmation, re-run with X402_HOST_MISMATCH_ACK=yes." >&2
+  exit 1
+fi
 ```
 
 > Keep `X402_ACCEPTED` exactly as received. A v2 server finds the requirement
@@ -243,7 +277,7 @@ fi
 > - Token: `$X402_TOKEN_NAME` (`$X402_ASSET`) on `$X402_NETWORK`
 > - Amount: `$(format_token_amount "$X402_AMOUNT" "$(get_token_decimals "$X402_ASSET" "$SOURCE_RPC_URL")")` `$X402_TOKEN_NAME`
 > - Recipient: `$X402_PAY_TO`
-> - Resource: `$X402_RESOURCE`
+> - URL that will be retried with the payment: `$X402_RESOURCE_URL` (challenge resource: `$X402_RESOURCE`)
 >
 > Obtain explicit confirmation before proceeding.
 
@@ -328,14 +362,17 @@ X402_AUTHORIZATION=$(jq -n \
   '{from: $from, to: $to, value: $value, validAfter: $validAfter, validBefore: $validBefore, nonce: $nonce}')
 
 if [ "$X402_VERSION" = "2" ]; then
-  # v2: echo the chosen accepts[] entry unchanged as `accepted`, plus the challenge's resource.
+  # v2: echo the chosen accepts[] entry unchanged as `accepted`, plus the challenge's resource
+  # and extensions (the spec has clients echo extensions from PaymentRequired unchanged).
   X402_PAYMENT_JSON=$(jq -n \
     --argjson accepted "$X402_ACCEPTED" \
     --argjson resource "$X402_RESOURCE_INFO" \
+    --argjson extensions "$X402_EXTENSIONS" \
     --argjson auth     "$X402_AUTHORIZATION" \
     --arg     sig      "$X402_SIGNATURE" \
     '{x402Version: 2, accepted: $accepted, payload: {authorization: $auth, signature: $sig}}
-     + (if $resource == null then {} else {resource: $resource} end)')
+     + (if $resource   == null then {} else {resource: $resource}     end)
+     + (if $extensions == null then {} else {extensions: $extensions} end)')
   X402_PAYMENT_HEADER="PAYMENT-SIGNATURE"
   X402_RECEIPT_HEADER="payment-response"
 else
