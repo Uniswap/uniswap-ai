@@ -29,8 +29,9 @@ This skill helps you:
   MPP-enabled services with automatic payment handling
 - **Fund your Tempo wallet**: When the wallet lacks funds, swap and bridge
   tokens from any EVM chain to the Tempo wallet using the Uniswap Trading API
-- **Handle x402 payments**: Sign EIP-3009 authorizations for x402 protocol
-  challenges (separate from the Tempo CLI flow)
+- **Handle x402 payments**: Read v2 challenges from the `PAYMENT-REQUIRED`
+  header (or v1 challenges from the body) and sign EIP-3009 authorizations
+  (separate from the Tempo CLI flow)
 - **Validate inputs**: Reject malicious 402 challenges with shell injection
   patterns before processing
 
@@ -53,7 +54,7 @@ This skill is **not** needed for regular token swaps. Use the
 | Protocol | Version | Handler        |
 | -------- | ------- | -------------- |
 | MPP      | v1      | Tempo CLI      |
-| x402     | v1      | Manual signing |
+| x402     | v1, v2  | Manual signing |
 
 ## Prerequisites
 
