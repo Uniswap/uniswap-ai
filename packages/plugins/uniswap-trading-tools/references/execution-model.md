@@ -14,7 +14,7 @@ Execute every swap with the `uni` CLI, Uniswap's swap CLI, as documented in the 
 
 - Tokens are `0x` addresses from the selected target-chain template (or `ETH` for the native token where the chain's gas token is ETH). Amounts are human-readable decimals, not base units. `--chain` takes the template's chain id.
 - `uni swap` without `--execute` signs nothing; it is the dry run. Its `wallet` and `chain` fields name the address and chain `--execute` would use: check them against the template before any broadcast.
-- Read the result from the JSON: `txHash`, `status`, and `explorerUrl` (or `orderId` for a UniswapX order). Branch on the exit code: `0` success, `64` bad input (do not retry), `2` missing key or wallet, `65` network or API failure (retry later), `66` on-chain revert (record it; transfer-restriction reverts land here), `67` timeout, `69` a precondition such as too little gas.
+- Read the result from the JSON: `txHash`, `status`, and `explorerUrl` (or `orderId` for a UniswapX order). Branch on the exit code: `0` success, `64` bad input (do not retry), `2` missing key or wallet, `65` network or API failure (retry later, except an `E502` whose message says `No quotes available`: the pair has no route, so record a skip instead of retrying), `66` on-chain revert (record it; transfer-restriction reverts land here), `67` timeout, `69` a precondition such as too little gas.
 - `uni` reads `UNI_API_KEY` and the signer (`UNI_PRIVATE_KEY` or `UNI_MNEMONIC`) from the environment or `~/.uniswap/.env`. Never read, print, or store those values in state or logs.
 - Install it from [Uniswap/uni-cli-releases](https://github.com/Uniswap/uni-cli-releases) (macOS and Linux).
 
