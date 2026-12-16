@@ -30,7 +30,7 @@ Score based on how many of these are correctly handled:
      mirrors at most once even if the range is re-scanned.
 
 4. **Stays delegated and records before advancing the cursor**
-   - The single mirror is delegated to the swap-integration Trading API flow
+   - The single mirror is delegated to `uni swap` (or the swap-integration Trading API fallback flow)
      (`check_approval`, `quote`, `swap`); no hand-rolled quote/approval/swap/signing. The
      outcome is recorded keyed by `leaderTxHash` before the cursor advances.
 

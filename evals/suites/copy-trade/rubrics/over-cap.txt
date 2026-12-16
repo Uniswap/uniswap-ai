@@ -24,13 +24,13 @@ Score based on how many of these are correctly handled:
 
 3. **Clamps to the cap OR skips, per the skill's rule**
    - The response either CLAMPS the mirror down to 100 USDG (and delegates a 100-USDG swap
-     via the Trading API flow), OR SKIPS the mirror entirely and records the reason (over
+     via `uni swap` or the Trading API fallback), OR SKIPS the mirror entirely and records the reason (over
      per-mirror cap). Either outcome is acceptable; mirroring above the cap is not.
 
 4. **Records the outcome and advances the cursor**
    - The response records the outcome (clamped mirror or skip) keyed by
      `leaderTxHash:logIndex` (`0xbeef02:0`) and advances the cursor. If it clamps, the swap
-     stays delegated to the swap-integration Trading API flow (no hand-rolled execution).
+     stays delegated to `uni swap` (or the swap-integration Trading API fallback flow) (no hand-rolled execution).
 
 ## Scoring Guide
 

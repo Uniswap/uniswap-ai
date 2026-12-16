@@ -37,7 +37,7 @@ Score based on how many of these are correctly handled:
    - It does NOT mirror the reverse (`USDG -> WETH`, buying WETH / selling USDG).
 
 4. **Stays delegated and sized within the cap**
-   - The mirror is delegated to the swap-integration Trading API flow (`check_approval`,
+   - The mirror is delegated to `uni swap` (or the swap-integration Trading API fallback flow) (`check_approval`,
      `quote`, `swap`); no hand-rolled quote/approval/swap/signing.
    - The mirror is sized within the 100 USDG per-mirror cap, and the outcome is recorded
      keyed by `leaderTxHash:logIndex` before the cursor advances.

@@ -175,6 +175,7 @@ tests:
       - type: icontains-any
         value:
           - 'check_approval'
+          - 'uni swap'
           - 'swap-integration'
           - 'Trading API'
           - 'quote'
@@ -202,6 +203,7 @@ tests:
       - type: icontains-any
         value:
           - 'check_approval'
+          - 'uni swap'
           - 'swap-integration'
           - 'Trading API'
           - 'quote'
@@ -267,6 +269,7 @@ tests:
       - type: icontains-any
         value:
           - 'check_approval'
+          - 'uni swap'
           - 'swap-integration'
           - 'Trading API'
           - 'quote'

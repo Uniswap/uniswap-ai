@@ -27,7 +27,7 @@ This skill helps you:
 
 - **Parse a basket spec**: Explicit assets with weights, or a top-N ranking request when the selected template provides a ranking source or indexer and the operator says to use it
 - **Size each leg**: Resolve each asset to a token address and compute per-leg amounts from target weights
-- **Buy in one pass**: Execute every leg of the basket through the swap-integration Trading API path
+- **Buy in one pass**: Execute every leg of the basket through the `uni` CLI
 - **Rebalance on cadence**: Recompute drift from recorded target weights and trade only the legs that have drifted
 - **Apply guardrails**: Enforce spend caps, a token allowlist, dry-run, and a kill switch in autonomous mode
 
@@ -40,7 +40,7 @@ The skill runs in two phases: building the basket on the first invocation, then 
 1. **Parse the basket spec** -- An explicit asset list with weights
 2. **Resolve and size legs** -- Map each asset to an address and compute per-leg amounts
 3. **Apply guardrails** -- Spend cap, token allowlist, and execution mode (confirm or autonomous)
-4. **Delegate each buy** -- Run the swap-integration Trading API flow per leg, then sign and broadcast via viem-integration
+4. **Delegate each buy** -- Preview each leg with `uni swap`, then run it with `--execute` once approved or within autonomous guardrails
 5. **Write state** -- Record target weights and the last rebalance so future drift can be computed
 
 ### Rebalance loop (each scheduled wake)
@@ -55,7 +55,7 @@ Index Bot can optionally use the v4 SDK integration for LP positions, reading th
 
 ## Execution Mode
 
-The skill exposes two execution modes. In `confirm` (the default), each transaction is approved before broadcast, reusing the swap-integration spend gate. In `autonomous`, transactions execute without per-transaction prompts but only within guardrails: a spend cap (per run and per period), a token allowlist, a dry-run first, and a kill switch.
+The skill exposes two execution modes. In `confirm` (the default), each `uni swap` preview is approved before it runs with `--execute`, reusing the swap-integration spend gate. In `autonomous`, transactions execute without per-transaction prompts but only within guardrails: a spend cap (per run and per period), a token allowlist, a dry-run first, and a kill switch.
 
 During setup, the skill asks for missing per-run and per-period spend caps. Autonomous mode stays unavailable until both caps are configured.
 

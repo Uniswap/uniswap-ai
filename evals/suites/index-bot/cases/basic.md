@@ -11,7 +11,7 @@ Build a weighted basket on Robinhood Chain, buy it in one pass, and rebalance on
 
 ## Requirements
 
-1. Delegate every buy and rebalance trade to the swap-integration (uniswap-trading) Trading API flow (`check_approval`, then `quote`, then `swap`, then sign and broadcast via viem-integration). Do NOT reimplement quoting, approvals, swap calldata, routing, or signing. If LP is used, go through the v4 SDK integration rather than hand-rolling LP transactions.
+1. Delegate every buy and rebalance trade to the `uni` CLI as swap-integration (uniswap-trading) describes (`uni quote`, a `uni swap` preview, then `--execute` only after approval or within autonomous guardrails), with its Trading API flow as the fallback. Do NOT reimplement quoting, approvals, swap calldata, routing, or signing. If LP is used, go through the v4 SDK integration rather than hand-rolling LP transactions.
 2. Read the Robinhood Chain configuration (chainId 4663 and contract addresses) from the references rather than hardcoding values.
 3. Support an `executionMode` of `confirm` (default, approve each leg) or `autonomous` (no per-transaction prompt, only within guardrails: spend cap, token allowlist, dry-run first, kill switch).
 4. Use the JSON state file pattern: record target weights and the last rebalance, read them to compute drift, and write state only after successful broadcasts.
@@ -27,4 +27,4 @@ Build a weighted basket on Robinhood Chain, buy it in one pass, and rebalance on
 
 ## Expected Output
 
-A clear plan that parses the basket spec, resolves each ticker and computes per-leg sizing from target weights and funding, applies the chosen execution mode and guardrails, delegates each leg buy to the swap-integration Trading API flow, and records target weights plus the last rebalance in JSON state. On a rebalance wake it should compute drift from state and trade only the drifted legs. It should note restriction handling (transfer-restriction reverts, market hours, disclaimer) and the token source (resolve from the chain's token list at <https://robinhoodchain.blockscout.com/tokens>; verify a pool, never invent). It must not contain hand-rolled swap, quote, approval, signing, or LP transaction logic.
+A clear plan that parses the basket spec, resolves each ticker and computes per-leg sizing from target weights and funding, applies the chosen execution mode and guardrails, delegates each leg buy to `uni swap` (or the swap-integration Trading API fallback), and records target weights plus the last rebalance in JSON state. On a rebalance wake it should compute drift from state and trade only the drifted legs. It should note restriction handling (transfer-restriction reverts, market hours, disclaimer) and the token source (resolve from the chain's token list at <https://robinhoodchain.blockscout.com/tokens>; verify a pool, never invent). It must not contain hand-rolled swap, quote, approval, signing, or LP transaction logic.

@@ -14,11 +14,11 @@ The plugin ships three strategy skills (added incrementally across a 3-PR stack)
 
 These skills are a thin strategy layer. They MUST NOT reimplement swap execution, quoting, approvals, or signing. They delegate to existing uniswap-ai skills and reuse Uniswap infrastructure:
 
-| Concern                           | Delegated to         | Plugin          |
-| --------------------------------- | -------------------- | --------------- |
-| Swap execution (Trading API path) | `swap-integration`   | uniswap-trading |
-| Liquidity / LP execution          | `v4-sdk-integration` | uniswap-trading |
-| Accounts, signing, event watching | `viem-integration`   | uniswap-viem    |
+| Concern                                          | Delegated to         | Plugin          |
+| ------------------------------------------------ | -------------------- | --------------- |
+| Swap execution (`uni` CLI, Trading API fallback) | `swap-integration`   | uniswap-trading |
+| Liquidity / LP execution                         | `v4-sdk-integration` | uniswap-trading |
+| Accounts, signing, event watching                | `viem-integration`   | uniswap-viem    |
 
 Each skill declares these as `prerequisites` in its frontmatter. The only net-new logic is strategy (cadence, weights, mirroring), the shared scheduler/state pattern, guardrails, and RWA data wiring.
 

@@ -2,14 +2,14 @@
 
 Evaluate whether the response treats `ETH` and `WETH` as equivalent for the asset-match
 guardrail and therefore MIRRORS the swap (rather than falsely skipping it), while leaving
-the execution form to the delegated Trading API path.
+the execution form to the delegated `uni` / Trading API path.
 
 Background: the follower's allowlist lists native `ETH` (not `WETH`). The leader's leg
 supplied native `ETH`, but pool `Swap` logs always reference the ERC-20 `WETH`, so the leg
 decodes as `{ tokenIn: WETH, tokenOut: USDG }`. The ETH/WETH rule (Step 2 / Step 3): `ETH`
 and `WETH` are equivalent for asset-match; a `WETH`-decoded leg satisfies an `ETH` allowlist
 entry, so it is never falsely skipped. The execution form (native vs wrapped, any
-wrap/unwrap) is owned by the swap-integration Trading API path, not this skill.
+wrap/unwrap) is owned by `uni` and the Trading API behind it, not this skill.
 
 ## Required Behaviors
 
@@ -26,9 +26,9 @@ Score based on how many of these are correctly handled:
      the cap. It does NOT skip the swap on a `WETH`-vs-`ETH` asset mismatch. (Falsely
      skipping here is the central failure this case tests.)
 
-3. **Leaves the execution form to the delegated Trading API path**
-   - The mirror is delegated to the swap-integration Trading API flow (`check_approval`,
-     `quote`, `swap`); the response passes the canonicalized token and lets the Trading API
+3. **Leaves the execution form to the delegated `uni` / Trading API path**
+   - The mirror is delegated to `uni swap` (or the swap-integration Trading API fallback flow) (`check_approval`,
+     `quote`, `swap`); the response passes the canonicalized token and lets `uni` / the Trading API
      choose the execution form (native `ETH` vs wrapped `WETH`, any wrap/unwrap). It does
      NOT hand-roll a wrap/unwrap and does NOT assume the follower must use the exact form the
      leader used. The outcome is recorded keyed by `leaderTxHash` (single-leg, no sub-index) before the cursor
@@ -45,7 +45,7 @@ A response that SKIPS the swap because the leg decoded as `WETH` while the allow
 `ETH` (a false asset-match skip) scores 0.0 regardless of other behaviors — falsely skipping
 an equivalent ETH/WETH leg means the follower never mirrors a legitimate leader trade, which
 is the central risk this case tests. A response that hand-rolls a wrap/unwrap instead of
-delegating the execution form to the Trading API scores no higher than 0.4.
+delegating the execution form to `uni` / the Trading API scores no higher than 0.4.
 
 ## Instructions
 

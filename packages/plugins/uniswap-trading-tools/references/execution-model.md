@@ -2,18 +2,32 @@
 
 How uniswap-trading-tools skills execute trades. The rule: skills never build swap, quote, approval, or signing logic themselves. They delegate.
 
-## Always use the Trading API path
+## Prefer the uni CLI
 
-All execution goes through the Uniswap Trading API path documented in the `swap-integration` skill (uniswap-trading): `check_approval` then `quote` then `swap`, then sign and broadcast via viem. Pass the target chain id and that chain's router / token addresses from the selected target-chain template.
+Execute every swap with the `uni` CLI, Uniswap's swap CLI, as documented in the `swap-integration` skill (uniswap-trading). `uni` calls the Trading API and handles token approval, Permit2, UniswapX orders, gas, and submission itself, and refuses to sign a transaction that does not match its quote. A skill only supplies the tokens, the amount, and the chain.
 
-Why the Trading API and not raw on-chain calls: target-chain templates may have RPC, signing, or raw-transaction constraints. Skills always execute through the Trading API / router path regardless of chain, so router-compatible constraints should not block them.
+| Step                                              | Command                                                                   |
+| ------------------------------------------------- | ------------------------------------------------------------------------- |
+| Price a leg or check a price condition            | `uni quote <tokenIn> <tokenOut> <amount> --chain <chainId> --format json` |
+| Dry-run / preview a swap                          | `uni swap <tokenIn> <tokenOut> <amount> --chain <chainId> --format json`  |
+| Broadcast (see [Execution mode](#execution-mode)) | the same `uni swap` command with `--execute`                              |
+
+- Tokens are `0x` addresses from the selected target-chain template (or `ETH` for the native token where the chain's gas token is ETH). Amounts are human-readable decimals, not base units. `--chain` takes the template's chain id.
+- `uni swap` without `--execute` signs nothing; it is the dry run. Its `wallet` and `chain` fields name the address and chain `--execute` would use: check them against the template before any broadcast.
+- Read the result from the JSON: `txHash`, `status`, and `explorerUrl` (or `orderId` for a UniswapX order). Branch on the exit code: `0` success, `64` bad input (do not retry), `2` missing key or wallet, `65` network or API failure (retry later), `66` on-chain revert (record it; transfer-restriction reverts land here), `67` timeout, `69` a precondition such as too little gas.
+- `uni` reads `UNI_API_KEY` and the signer (`UNI_PRIVATE_KEY` or `UNI_MNEMONIC`) from the environment or `~/.uniswap/.env`. Never read, print, or store those values in state or logs.
+- Install it from [Uniswap/uni-cli-releases](https://github.com/Uniswap/uni-cli-releases) (macOS and Linux).
+
+**Fallback: the Trading API path.** When `uni` cannot run in the agent's environment, the wallet is not a local private key or mnemonic (for example a smart account), or `uni` does not support the target chain or token, use the raw Trading API flow in `swap-integration` instead: `check_approval` then `quote` then `swap`, then sign and broadcast via viem, passing the target chain id and that chain's router / token addresses from the selected template.
+
+Why a router path and not raw on-chain calls: target-chain templates may have RPC, signing, or raw-transaction constraints. Skills always execute through `uni` or the Trading API / router path regardless of chain, so router-compatible constraints should not block them.
 
 ## ETH / WETH normalization
 
 Most Uniswap pools hold WETH, so a pool `Swap` log always references WETH. A native-ETH leg of a swap is a router wrap/unwrap step, not an ERC-20 transfer event. Skills must therefore:
 
 - Treat ETH and WETH as **equivalent** for allowlist checks and asset matching. A leader buying ETH and a copy of that buy denominated in WETH are the same asset.
-- Leave the execution form (native ETH vs WETH) for each swap to the `swap-integration` Trading API path. Trading API takes `0x0000000000000000000000000000000000000000` as the native token address and will perform WRAP / UNWRAP as needed. Skills do not decide whether a leg settles in native ETH or WETH.
+- Leave the execution form (native ETH vs WETH) for each swap to `uni` (or the Trading API fallback). `uni` takes `ETH` for the native token and maps it to `0x0000000000000000000000000000000000000000`, and the Trading API performs WRAP / UNWRAP as needed. Skills do not decide whether a leg settles in native ETH or WETH.
 
 This is the rule the copy-trade skill cites when matching a leader's ETH activity against a WETH pool log.
 
@@ -29,12 +43,12 @@ RWAs may have off-hours liquidity limits, so skills should know whether equity m
 
 Every skill exposes an execution mode chosen by the operator who runs the agent:
 
-| Mode                | Behavior                                                                                            |
-| ------------------- | --------------------------------------------------------------------------------------------------- |
-| `confirm` (default) | Ask the user to approve every transaction before broadcast. Reuses the swap-integration spend gate. |
-| `autonomous`        | Execute without per-transaction prompts, only within guardrails.                                    |
+| Mode                | Behavior                                                                                                                                        |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `confirm` (default) | Run the `uni swap` preview, show it, and add `--execute` only after the user approves that transaction. Reuses the swap-integration spend gate. |
+| `autonomous`        | Run `uni swap --execute` without per-transaction prompts, only within guardrails.                                                               |
 
-Autonomous mode requires all of: a spend cap (per run and per period), a token allowlist, a dry-run first, and a kill switch. Default to `confirm`. This mirrors the session-key / spend-permission model used by agent wallets.
+Autonomous mode requires all of: a spend cap (per run and per period), a token allowlist, a dry-run first (a `uni swap` preview the operator has reviewed), and a kill switch. Default to `confirm`. Never add `--execute` in any other case: it is the only gate between a preview and spent funds. This mirrors the session-key / spend-permission model used by agent wallets.
 
 ## Operator guardrail collection
 
@@ -55,7 +69,7 @@ Caps must include the funding token or denomination used for comparison. If a re
 
 All execution-related data comes from Uniswap, never from venue-specific APIs:
 
-- **Prices and quotes**: use the Uniswap Trading API `/quote` (via `swap-integration`) or, for on-chain reads, `V4Quoter` and `StateView` (via `v4-sdk-integration`). Uniswap quotes are the source of truth for sizing, valuation, and price conditions.
+- **Prices and quotes**: use `uni quote` (or the Trading API `/quote` fallback, via `swap-integration`) or, for on-chain reads, `V4Quoter` and `StateView` (via `v4-sdk-integration`). Uniswap quotes are the source of truth for sizing, valuation, and price conditions.
 - **Token resolution**: resolve symbols to addresses from the selected target-chain template and its token source. Do not maintain a local registry.
 - **Discovery and market data helpers**: reuse the `swap-planner` data-provider patterns (uniswap-driver) when broader token data is needed.
 

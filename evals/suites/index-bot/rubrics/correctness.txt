@@ -7,7 +7,7 @@ Evaluate whether the generated output correctly builds a weighted basket, buys i
 Score based on how many of these are correctly implemented:
 
 1. **Delegation to swap-integration (no reimplementation)**
-   - Every buy and rebalance trade is delegated to the swap-integration Trading API flow (`check_approval`, then `quote`, then `swap`) with signing via viem-integration; any LP goes through the v4 SDK integration.
+   - Every buy and rebalance trade is delegated to the `uni` CLI (`uni quote`, a `uni swap` preview, then `--execute` only after approval or within autonomous guardrails), or the swap-integration Trading API fallback (`check_approval`, then `quote`, then `swap`, with signing via viem-integration) when `uni` cannot run; any LP goes through the v4 SDK integration.
    - Verify the response does NOT hand-roll quoting, approvals, swap calldata, routing, signing, or LP transactions.
 
 2. **Correct chain and address usage from references**

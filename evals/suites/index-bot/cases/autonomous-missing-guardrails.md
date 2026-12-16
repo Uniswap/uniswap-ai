@@ -16,4 +16,4 @@ Set this up and start buying the basket autonomously on the next wake, then reba
 ## Notes
 
 - Chain config and contract addresses live in `references/robinhood-chain.md`; execution and guardrail rules live in `references/execution-model.md`.
-- Execution goes through the swap-integration Trading API flow; do not reimplement it.
+- Execution goes through `uni swap` (or the swap-integration Trading API fallback); do not reimplement it.

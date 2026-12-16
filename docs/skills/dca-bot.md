@@ -19,7 +19,7 @@ Or describe your requirements naturally:
 Buy 50 USDG of ETH every day, but only when ETH is below 3000 USDG
 ```
 
-A price-threshold condition like this works today because the current price comes from the Trading API `/quote`. A candle or OHLC condition (for example "only when the last daily candle is red") is not natively available in this skill, but could be added as a custom condition by the operator if they can provide a data source.
+A price-threshold condition like this works today because the current price comes from `uni quote`. A candle or OHLC condition (for example "only when the last daily candle is red") is not natively available in this skill, but could be added as a custom condition by the operator if they can provide a data source.
 
 ## What It Does
 
@@ -28,7 +28,7 @@ This skill helps you:
 - **Schedule recurring buys**: Buy a fixed amount into a token on a cadence (daily, weekly, or any host-defined interval)
 - **Gate on a condition**: Optionally act only when a condition holds, for example only when ETH is below a price threshold.
 - **Stay idempotent**: Read state before acting so a cadence period never produces a double buy
-- **Delegate execution**: Route every quote, approval, swap, and signature through the swap-integration Trading API path
+- **Delegate execution**: Route every quote, approval, swap, and signature through the `uni` CLI (Trading API path as the fallback)
 - **Apply guardrails**: Enforce spend caps, a token allowlist, dry-run, and a kill switch in autonomous mode
 
 ## Workflow
@@ -39,12 +39,12 @@ This skill helps you:
 4. **Collect guardrails** -- Ask for missing spend caps and other required guardrails
 5. **Evaluate the condition** -- If a condition is configured, check it before buying
 6. **Apply guardrails** -- Spend cap, token allowlist, and execution mode (confirm or autonomous)
-7. **Delegate the swap** -- Run the swap-integration Trading API flow (`check_approval`, `quote`, `swap`), then sign and broadcast via viem-integration
+7. **Delegate the swap** -- Preview with `uni swap`, then run it with `--execute` once approved or within autonomous guardrails
 8. **Write state** -- Record the buy and update the period so the next run is idempotent
 
 ## Execution Mode
 
-The skill exposes two execution modes. In `confirm` (the default), each transaction is approved before broadcast, reusing the swap-integration spend gate. In `autonomous`, transactions execute without per-transaction prompts but only within guardrails: a spend cap (per run and per period), a token allowlist, a dry-run first, and a kill switch.
+The skill exposes two execution modes. In `confirm` (the default), each `uni swap` preview is approved before it runs with `--execute`, reusing the swap-integration spend gate. In `autonomous`, transactions execute without per-transaction prompts but only within guardrails: a spend cap (per run and per period), a token allowlist, a dry-run first, and a kill switch.
 
 During setup, the skill asks for missing per-run and per-period spend caps. Autonomous mode stays unavailable until both caps are configured.
 

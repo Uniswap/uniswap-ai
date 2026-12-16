@@ -23,7 +23,7 @@ Automated trading tools (dollar-cost averaging, weighted index baskets, and copy
 
 ## Execution
 
-The skills never build quote, approval, swap, or signing logic themselves. Every trade is delegated to the [Swap Integration](../skills/swap-integration) skill via the Uniswap Trading API path (`check_approval`, then `quote`, then `swap`, then sign and broadcast). Signing, clients, and receipt waiting come from the [Viem Integration](../skills/viem-integration) skill. Index Bot optionally uses v4 LP tooling through the v4 SDK integration.
+The skills never build quote, approval, swap, or signing logic themselves. Every trade runs through the `uni` CLI as the [Swap Integration](../skills/swap-integration) skill describes: `uni quote` for prices, a `uni swap` preview as the dry run, and `--execute` only after approval or within autonomous guardrails. Where `uni` cannot run, the skills fall back to the Trading API path (`check_approval`, then `quote`, then `swap`, then sign and broadcast via the [Viem Integration](../skills/viem-integration) skill). Index Bot optionally uses v4 LP tooling through the v4 SDK integration.
 
 Each skill exposes an execution mode chosen by the operator:
 
@@ -38,7 +38,7 @@ Autonomous mode requires a spend cap, a token allowlist, a dry-run first, and a 
 
 The skills target a configurable chain through a selected template. A target-chain template provides implementation-specific values: `chainId`, chain name, RPC / read path, deployed Uniswap contracts, tradable token source, funding constraints, market-data availability, and transfer-restriction caveats.
 
-The reference template is Robinhood Chain (chainId `4663`, an Arbitrum Orbit L2 with ETH gas); see `references/robinhood-chain.md`. The skills always execute through the Trading API / router path regardless of the selected template.
+The reference template is Robinhood Chain (chainId `4663`, an Arbitrum Orbit L2 with ETH gas); see `references/robinhood-chain.md`. The skills always execute through `uni` or the Trading API / router path regardless of the selected template.
 
 ## Restrictions and Disclaimers
 
