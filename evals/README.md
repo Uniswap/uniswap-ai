@@ -212,9 +212,7 @@ prompts:
   - file://cases/basic.md
 
 providers:
-  - id: anthropic:claude-sonnet-4-6
-    config:
-      temperature: 0
+  - id: file://../../scripts/anthropic-provider.ts
 
 tests:
   - vars:
@@ -223,7 +221,7 @@ tests:
       - type: llm-rubric
         value: file://rubrics/correctness.txt
         threshold: 0.8
-        provider: anthropic:claude-sonnet-4-6
+        provider: file://../../scripts/anthropic-provider.ts
       - type: contains
         value: 'BaseHook'
 ```

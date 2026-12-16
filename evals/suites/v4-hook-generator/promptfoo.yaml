@@ -7,15 +7,12 @@ prompts:
 
 # Provider configuration
 providers:
-  - id: anthropic:claude-sonnet-4-6
-    config:
-      temperature: 0
-      max_tokens: 4096
+  - id: file://../../scripts/anthropic-provider.ts
 
 # Default test configuration applied to all tests
 defaultTest:
   options:
-    timeout: 120000 # 2 minutes per case
+    timeout: 300000 # 5 minutes per case: the model thinks before answering
   vars:
     skill_content: file://../../../packages/plugins/uniswap-hooks/skills/v4-hook-generator/SKILL.md
 
@@ -28,7 +25,7 @@ tests:
       - type: llm-rubric
         value: file://rubrics/hook-type-accuracy.txt
         threshold: 0.9
-        provider: anthropic:claude-sonnet-4-6
+        provider: file://../../scripts/anthropic-provider.ts
 
       # Must name one of the 14 valid hook types
       - type: contains-any
@@ -55,7 +52,7 @@ tests:
       - type: llm-rubric
         value: file://rubrics/mcp-schema-correctness.txt
         threshold: 0.85
-        provider: anthropic:claude-sonnet-4-6
+        provider: file://../../scripts/anthropic-provider.ts
 
       # Must include required MCP JSON fields
       - type: contains
@@ -72,7 +69,7 @@ tests:
       - type: llm-rubric
         value: file://rubrics/configuration-completeness.txt
         threshold: 0.85
-        provider: anthropic:claude-sonnet-4-6
+        provider: file://../../scripts/anthropic-provider.ts
 
       # Must mention beforeSwap permission and address encoding
       - type: contains-any
@@ -92,7 +89,7 @@ tests:
       - type: llm-rubric
         value: file://rubrics/configuration-completeness.txt
         threshold: 0.85
-        provider: anthropic:claude-sonnet-4-6
+        provider: file://../../scripts/anthropic-provider.ts
 
       # Must explain shares options
       - type: contains-any

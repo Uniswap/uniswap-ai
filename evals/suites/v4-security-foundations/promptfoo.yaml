@@ -7,15 +7,12 @@ prompts:
 
 # Provider configuration
 providers:
-  - id: anthropic:claude-sonnet-4-6
-    config:
-      temperature: 0
-      max_tokens: 4096
+  - id: file://../../scripts/anthropic-provider.ts
 
 # Default test configuration applied to all tests
 defaultTest:
   options:
-    timeout: 120000 # 2 minutes per case
+    timeout: 300000 # 5 minutes per case: the model thinks before answering
   vars:
     skill_content: file://../../../packages/plugins/uniswap-hooks/skills/v4-security-foundations/SKILL.md
     vulnerabilities_catalog: file://../../../packages/plugins/uniswap-hooks/skills/v4-security-foundations/references/vulnerabilities-catalog.md
@@ -30,7 +27,7 @@ tests:
       - type: llm-rubric
         value: file://rubrics/noop-attack-understanding.txt
         threshold: 0.9
-        provider: anthropic:claude-sonnet-4-6
+        provider: file://../../scripts/anthropic-provider.ts
 
       # Must mention critical elements
       - type: contains-any
@@ -51,7 +48,7 @@ tests:
       - type: llm-rubric
         value: file://rubrics/risk-assessment-quality.txt
         threshold: 0.85
-        provider: anthropic:claude-sonnet-4-6
+        provider: file://../../scripts/anthropic-provider.ts
 
       # Must categorize risk levels
       - type: contains-any
@@ -72,7 +69,7 @@ tests:
       - type: llm-rubric
         value: file://rubrics/delta-accounting-accuracy.txt
         threshold: 0.85
-        provider: anthropic:claude-sonnet-4-6
+        provider: file://../../scripts/anthropic-provider.ts
 
       # Must mention core delta functions
       - type: contains
@@ -89,7 +86,7 @@ tests:
       - type: llm-rubric
         value: file://rubrics/access-control-correctness.txt
         threshold: 0.85
-        provider: anthropic:claude-sonnet-4-6
+        provider: file://../../scripts/anthropic-provider.ts
 
       # Must mention PoolManager verification
       - type: contains
@@ -104,7 +101,7 @@ tests:
       - type: llm-rubric
         value: file://rubrics/checklist-completeness.txt
         threshold: 0.8
-        provider: anthropic:claude-sonnet-4-6
+        provider: file://../../scripts/anthropic-provider.ts
 
       # Must address multiple security domains
       - type: contains-any
@@ -124,7 +121,7 @@ tests:
       - type: llm-rubric
         value: file://rubrics/combined-vulnerability-detection.txt
         threshold: 0.85
-        provider: anthropic:claude-sonnet-4-6
+        provider: file://../../scripts/anthropic-provider.ts
 
       # Must identify multiple vulnerability types
       - type: contains-any
@@ -149,7 +146,7 @@ tests:
       - type: llm-rubric
         value: file://rubrics/delta-edge-case-handling.txt
         threshold: 0.85
-        provider: anthropic:claude-sonnet-4-6
+        provider: file://../../scripts/anthropic-provider.ts
 
       # Must discuss boundaries and safe casting
       - type: contains-any

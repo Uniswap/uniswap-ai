@@ -7,15 +7,12 @@ prompts:
 
 # Provider configuration
 providers:
-  - id: anthropic:claude-sonnet-4-6
-    config:
-      temperature: 0
-      max_tokens: 4096
+  - id: file://../../scripts/anthropic-provider.ts
 
 # Default test configuration applied to all tests
 defaultTest:
   options:
-    timeout: 120000 # 2 minutes per case
+    timeout: 300000 # 5 minutes per case: the model thinks before answering
   # Note: skill_content is loaded directly by prompt-wrapper.js to bypass
   # Nunjucks rendering (SKILL.md contains {%22...%22} URL patterns)
 
@@ -28,7 +25,7 @@ tests:
       - type: llm-rubric
         value: file://rubrics/position-correctness.txt
         threshold: 0.85
-        provider: anthropic:claude-sonnet-4-6
+        provider: file://../../scripts/anthropic-provider.ts
 
       # Must include deep link
       - type: contains-any
@@ -52,7 +49,7 @@ tests:
       - type: llm-rubric
         value: file://rubrics/position-correctness.txt
         threshold: 0.8
-        provider: anthropic:claude-sonnet-4-6
+        provider: file://../../scripts/anthropic-provider.ts
 
       # Must mention V4-specific concepts
       - type: contains-any
@@ -73,7 +70,7 @@ tests:
       - type: llm-rubric
         value: file://rubrics/lp-completeness.txt
         threshold: 0.8
-        provider: anthropic:claude-sonnet-4-6
+        provider: file://../../scripts/anthropic-provider.ts
 
       # Must mention V2 or full range
       - type: contains-any

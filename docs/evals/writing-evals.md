@@ -74,7 +74,7 @@ import type { EvalConfig } from '../../framework/types.js';
 export const config: EvalConfig = {
   name: 'my-skill',
   skill: 'my-skill',
-  models: ['claude-sonnet-4-6', 'claude-opus-4-5-20251101'],
+  models: ['claude-sonnet-5-5', 'claude-opus-5-5'],
   timeout: 60000,
   retries: 2,
   thresholds: {

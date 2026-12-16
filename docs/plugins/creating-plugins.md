@@ -155,14 +155,11 @@ prompts:
   - file://prompt-wrapper.txt
 
 providers:
-  - id: anthropic:claude-sonnet-4-6
-    config:
-      temperature: 0
-      max_tokens: 4096
+  - id: file://../../scripts/anthropic-provider.ts
 
 defaultTest:
   options:
-    timeout: 120000
+    timeout: 300000
   vars:
     skill_content: file://../../../packages/plugins/my-plugin/skills/my-skill/SKILL.md
 
@@ -173,7 +170,7 @@ tests:
       - type: llm-rubric
         value: file://rubrics/correctness.txt
         threshold: 0.8
-        provider: anthropic:claude-sonnet-4-6
+        provider: file://../../scripts/anthropic-provider.ts
 ```
 
 Create a test case in `evals/suites/my-skill/cases/basic.md` and rubrics in `evals/suites/my-skill/rubrics/`. See [Writing Evals](/evals/writing-evals) for detailed guidance.

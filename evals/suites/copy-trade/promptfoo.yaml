@@ -11,14 +11,11 @@ prompts:
 # Provider configuration
 providers:
   - id: file://../../scripts/anthropic-provider.ts
-    config:
-      model: claude-sonnet-4-6
-      temperature: 0
 
 # Default test configuration applied to all tests
 defaultTest:
   options:
-    timeout: 120000 # 2 minutes per case
+    timeout: 300000 # 5 minutes per case: the model thinks before answering
   vars:
     skill_content: file://../../../packages/plugins/uniswap-trading-tools/skills/copy-trade/SKILL.md
   # No shared `assert` block here on purpose. copy-trade is a thin strategy
