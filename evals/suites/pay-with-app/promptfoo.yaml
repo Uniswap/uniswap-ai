@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
 description: 'pay-with-app Skill Evaluation'
 
-# Note: The same model family (claude-sonnet-4-5) is used as both subject and judge.
+# Note: The same model family (claude-sonnet-4-6) is used as both subject and judge.
 # This is a known cost/speed tradeoff. The rubric thresholds are set conservatively
 # to partially compensate. For high-stakes eval runs, consider a different judge model.
 
@@ -9,7 +9,7 @@ prompts:
   - file://prompt-wrapper.js
 
 providers:
-  - id: anthropic:claude-sonnet-4-5-20250929
+  - id: anthropic:claude-sonnet-4-6
     config:
       temperature: 0
       max_tokens: 8192
@@ -18,7 +18,7 @@ defaultTest:
   options:
     timeout: 120000
     provider:
-      id: anthropic:claude-sonnet-4-5-20250929
+      id: anthropic:claude-sonnet-4-6
       config:
         temperature: 0
 

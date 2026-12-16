@@ -12,7 +12,7 @@ prompts:
 # not authenticate it — if that is the only credential available, swap the id for
 # file://../../scripts/anthropic-provider.ts (as dca-bot, index-bot and copy-trade do).
 providers:
-  - id: anthropic:claude-sonnet-4-5-20250929
+  - id: anthropic:claude-sonnet-4-6
     config:
       temperature: 0
       max_tokens: 8192
@@ -38,7 +38,7 @@ defaultTest:
     # `provider` takes precedence over this one, so a bare string there would
     # silently put that rubric back on the 1024 default.
     provider:
-      id: anthropic:claude-sonnet-4-5-20250929
+      id: anthropic:claude-sonnet-4-6
       config:
         temperature: 0
         max_tokens: 4096

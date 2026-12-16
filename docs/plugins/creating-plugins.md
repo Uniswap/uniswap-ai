@@ -155,7 +155,7 @@ prompts:
   - file://prompt-wrapper.txt
 
 providers:
-  - id: anthropic:claude-sonnet-4-5-20250929
+  - id: anthropic:claude-sonnet-4-6
     config:
       temperature: 0
       max_tokens: 4096
@@ -173,7 +173,7 @@ tests:
       - type: llm-rubric
         value: file://rubrics/correctness.txt
         threshold: 0.8
-        provider: anthropic:claude-sonnet-4-5-20250929
+        provider: anthropic:claude-sonnet-4-6
 ```
 
 Create a test case in `evals/suites/my-skill/cases/basic.md` and rubrics in `evals/suites/my-skill/rubrics/`. See [Writing Evals](/evals/writing-evals) for detailed guidance.

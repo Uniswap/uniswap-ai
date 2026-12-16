@@ -17,7 +17,7 @@ prompts:
 # check-afterwards commands at each, and this skill's own reference files are longer
 # than the configurator's, so the same headroom reasoning applies here.
 providers:
-  - id: anthropic:claude-sonnet-4-5-20250929
+  - id: anthropic:claude-sonnet-4-6
     config:
       temperature: 0
       max_tokens: 16384
@@ -48,7 +48,7 @@ defaultTest:
     # `provider` takes precedence over this one, so a bare string there would
     # silently put that rubric back on the 1024 default.
     provider:
-      id: anthropic:claude-sonnet-4-5-20250929
+      id: anthropic:claude-sonnet-4-6
       config:
         temperature: 0
         max_tokens: 4096

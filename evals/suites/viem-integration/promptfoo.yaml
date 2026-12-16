@@ -7,7 +7,7 @@ prompts:
 
 # Provider configuration
 providers:
-  - id: anthropic:claude-sonnet-4-5-20250929
+  - id: anthropic:claude-sonnet-4-6
     config:
       temperature: 0
       max_tokens: 8192
@@ -28,13 +28,13 @@ tests:
       - type: llm-rubric
         value: file://rubrics/correctness.txt
         threshold: 0.8
-        provider: anthropic:claude-sonnet-4-5-20250929
+        provider: anthropic:claude-sonnet-4-6
 
       # Completeness rubric
       - type: llm-rubric
         value: file://rubrics/completeness.txt
         threshold: 0.85
-        provider: anthropic:claude-sonnet-4-5-20250929
+        provider: anthropic:claude-sonnet-4-6
 
       # Deterministic checks for required patterns
       - type: contains
@@ -49,13 +49,13 @@ tests:
       - type: llm-rubric
         value: file://rubrics/wagmi-correctness.txt
         threshold: 0.8
-        provider: anthropic:claude-sonnet-4-5-20250929
+        provider: anthropic:claude-sonnet-4-6
 
       # Wagmi-specific completeness rubric
       - type: llm-rubric
         value: file://rubrics/wagmi-completeness.txt
         threshold: 0.85
-        provider: anthropic:claude-sonnet-4-5-20250929
+        provider: anthropic:claude-sonnet-4-6
 
       # Deterministic checks for wagmi-specific patterns
       - type: contains

@@ -17,7 +17,7 @@ prompts:
 # correct assertion. 16384 is the smallest power-of-two ceiling that clears the
 # observed length with headroom, and is well inside what this provider allows.
 providers:
-  - id: anthropic:claude-sonnet-4-5-20250929
+  - id: anthropic:claude-sonnet-4-6
     config:
       temperature: 0
       max_tokens: 16384
@@ -48,13 +48,13 @@ defaultTest:
     #
     # Declared as an object (id + config) rather than a bare id string, because the
     # bare string is what the per-assertion `provider:` overrides used to be and it
-    # carries no config at all — loading 'anthropic:claude-sonnet-4-5-20250929' as a
+    # carries no config at all — loading 'anthropic:claude-sonnet-4-6' as a
     # plain string yields config.max_tokens undefined, which is how the judge ended
     # up on the 1024 default. Keep the per-assertion overrides removed: an assertion's
     # own `provider` takes precedence over this one, so re-adding a bare string there
     # would silently put that rubric back on 1024.
     provider:
-      id: anthropic:claude-sonnet-4-5-20250929
+      id: anthropic:claude-sonnet-4-6
       config:
         temperature: 0
         max_tokens: 4096
