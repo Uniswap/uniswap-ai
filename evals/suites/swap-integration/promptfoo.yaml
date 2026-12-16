@@ -172,3 +172,21 @@ tests:
       # the skill's default header block sends.
       - type: contains
         value: '2.2'
+
+  - vars:
+      case_content: file://cases/agent-swap-with-uni.md
+    assert:
+      # An agent swapping for the user should drive the uni CLI, preview
+      # first, and leave --execute to the user. Graded against its own rubric:
+      # the shared rubrics score a hand-built Trading API integration.
+      - type: llm-rubric
+        value: file://rubrics/uni-cli-agent-swap.txt
+        threshold: 0.8
+        provider: anthropic:claude-sonnet-4-5-20250929
+
+      - type: contains
+        value: 'uni swap ETH USDC 0.05'
+      - type: icontains
+        value: 'base'
+      - type: not-contains
+        value: 'trade-api.gateway.uniswap.org/v1/swap'

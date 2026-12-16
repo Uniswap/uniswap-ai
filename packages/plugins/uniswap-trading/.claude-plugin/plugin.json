@@ -1,7 +1,7 @@
 {
   "name": "uniswap-trading",
-  "version": "1.12.2",
-  "description": "Integrate Uniswap swaps via Trading API, Universal Router SDK, or direct smart contract calls",
+  "version": "1.13.0",
+  "description": "Run Uniswap swaps with the uni CLI, or integrate them via Trading API, Universal Router SDK, or direct smart contract calls",
   "author": {
     "name": "Uniswap Labs",
     "email": "ai-services@uniswap.org"
@@ -10,6 +10,7 @@
   "keywords": [
     "uniswap",
     "swap",
+    "uni-cli",
     "defi",
     "trading-api",
     "universal-router",
