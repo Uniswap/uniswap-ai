@@ -1,5 +1,7 @@
 # Trading API Flows
 
+> **Fallback path.** Prefer the `uni` CLI commands in this skill's `SKILL.md`. Use these scripts only when `uni` cannot run in your environment.
+
 Step-by-step bash scripts for swap and bridge operations using the
 Uniswap Trading API (`https://trade-api.gateway.uniswap.org/v1`).
 

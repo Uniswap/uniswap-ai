@@ -18,7 +18,7 @@ Run Uniswap swaps with the `uni` CLI, or integrate them via Trading API, Univers
 | Skill                                              | Description                                                                                      | Invocation            |
 | -------------------------------------------------- | ------------------------------------------------------------------------------------------------ | --------------------- |
 | [Swap Integration](../skills/swap-integration)     | Run swaps with the `uni` CLI, or integrate them into apps and contracts                          | `/swap-integration`   |
-| [Pay With Tokens](../skills/pay-with-any-token)    | Fulfill HTTP 402 payment challenges using tokens via the Uniswap Trading API                     | `/pay-with-any-token` |
+| [Pay With Tokens](../skills/pay-with-any-token)    | Fulfill HTTP 402 payment challenges using tokens via the `uni` CLI or the Uniswap Trading API    | `/pay-with-any-token` |
 | [v4 SDK Integration](../skills/v4-sdk-integration) | App-layer v4 SDK guide for swap, quote, pool state, and LP position operations                   | `/v4-sdk-integration` |
 | [LP Integration](../skills/lp-integration)         | Integrate liquidity provisioning via the Uniswap LP API (create, increase, decrease, claim fees) | `/lp-integration`     |
 

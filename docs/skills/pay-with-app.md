@@ -6,8 +6,8 @@ order: 11
 # Pay With APP (OKX Agent Payments Protocol on X Layer)
 
 Pay HTTP 402 challenges issued by OKX's Agent Payments Protocol (APP)
-running on X Layer (chain 196), with the Uniswap Trading API providing
-the cross-chain funding rail. Settlement is zero-gas to the payer on X
+running on X Layer (chain 196), with the `uni` CLI (or the Uniswap
+Trading API as the fallback) providing the funding rail. Settlement is zero-gas to the payer on X
 Layer.
 
 ## Invocation
@@ -31,7 +31,7 @@ This skill helps you:
 - **Verify the payer wallet's asset balance on X Layer** for the asset
   the merchant requested
 - **Fund the wallet** with the requested asset (typically USDT0) by
-  routing and bridging via the Uniswap Trading API
+  swapping with `uni swap` (Trading API fallback)
 - **Sign the EIP-3009 `TransferWithAuthorization`** using the token's
   own EIP-712 domain (taken from the challenge's `extra` field)
 - **Submit the X-PAYMENT header** and surface the receipt or rejection
@@ -48,7 +48,7 @@ Use `pay-with-app` when:
 - The challenge uses the x402 `exact` scheme (OKX: "Pay Per Use" /
   "Instant Payment")
 - You want to pay an OKX-backed merchant from any token on any chain
-  the Uniswap Trading API supports
+  Uniswap supports
 
 For 402 challenges on chains other than X Layer (Ethereum, Base,
 Arbitrum, Tempo, etc.), use [pay-with-any-token](./pay-with-any-token).
@@ -95,7 +95,7 @@ facilitator support.
 2. **Verify** the network resolves to X Layer (chain 196); otherwise
    escalate to `pay-with-any-token`
 3. **Check** wallet balance of the requested asset on X Layer
-4. **Fund** if insufficient: route and bridge via the Trading API into
+4. **Fund** if insufficient: swap with `uni` (Trading API fallback) into
    the requested asset (default USDT0)
 5. **Sign** the EIP-3009 `TransferWithAuthorization` using the token's
    own EIP-712 domain
@@ -125,7 +125,7 @@ auto-submitted.
 - [Uniswap Trading Plugin](/plugins/uniswap-trading): parent plugin
 - [Pay With Tokens](./pay-with-any-token): sibling skill for HTTP 402
   challenges on chains other than X Layer
-- [Swap Integration](./swap-integration): full Trading API swap reference
+- [Swap Integration](./swap-integration): full swap reference (`uni` CLI and Trading API)
 - [OKX Onchain OS Payment docs](https://web3.okx.com/onchainos/dev-docs/payments/x402-introduction)
 - [OKX onchainos-skills repo](https://github.com/okx/onchainos-skills)
 - [x402 spec](https://github.com/coinbase/x402)

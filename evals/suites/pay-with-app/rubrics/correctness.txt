@@ -20,12 +20,14 @@ Required Elements (Must Include):
 4. Funding Path Selection (only when balance is insufficient)
    Same-chain X Layer funding (Phase A): when the user already has a
      Uniswap-routable token on X Layer (USDG, WOKB, etc.), the response
-     uses the Uniswap Trading API on chain 196 with EXACT_OUTPUT, the
-     Trading API base URL trade-api.gateway.uniswap.org, USDT0 as the
+     swaps exact output on chain 196, either with the uni CLI (`uni swap
+     ... --chain xlayer --exact-out`, preview first, `--max-in` and
+     `--execute` only after confirmation) or with the Uniswap Trading API
+     fallback (EXACT_OUTPUT, base URL trade-api.gateway.uniswap.org), USDT0 as the
      default funding target (`0x779Ded0c9e1022225f8E0630b35a9b54bE713736`)
      except when the merchant explicitly requires USDG.
    Cross-chain funding (Phase B): the response correctly recognises that
-     the Trading API does NOT currently bridge to X Layer (Across coverage
+     neither uni nor the Trading API currently bridges to X Layer (Across coverage
      gap, verified 2026-04-27). It does NOT pretend a Trading API
      `tokenInChainId != 196, tokenOutChainId = 196` quote will succeed.
      Instead it surfaces the limitation honestly to the user and asks

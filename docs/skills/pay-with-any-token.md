@@ -7,7 +7,8 @@ order: 10
 
 Use the Tempo CLI to call paid APIs with automatic 402 payment handling. When
 the Tempo wallet has insufficient balance, fund it by swapping and bridging
-tokens from any EVM chain using the Uniswap Trading API.
+tokens from any EVM chain with the `uni` CLI, or the Uniswap Trading API
+when `uni` cannot run.
 
 ## Invocation
 
@@ -28,7 +29,8 @@ This skill helps you:
 - **Call paid APIs**: Use the Tempo CLI (`tempo request`) to discover and call
   MPP-enabled services with automatic payment handling
 - **Fund your Tempo wallet**: When the wallet lacks funds, swap and bridge
-  tokens from any EVM chain to the Tempo wallet using the Uniswap Trading API
+  tokens from any EVM chain to the Tempo wallet with `uni swap` (preview first,
+  `--execute` only after you confirm), falling back to the Uniswap Trading API
 - **Handle x402 payments**: Sign EIP-3009 authorizations for x402 protocol
   challenges (separate from the Tempo CLI flow)
 - **Validate inputs**: Reject malicious 402 challenges with shell injection
@@ -98,7 +100,7 @@ Payment destination is always the **Tempo network** (chain ID `4217`).
 ## Related Resources
 
 - [Uniswap Trading Plugin](/plugins/uniswap-trading) - Parent plugin
-- [Swap Integration](/skills/swap-integration) - Full Trading API swap reference
+- [Swap Integration](/skills/swap-integration) - Full swap reference (`uni` CLI and Trading API)
 - [Machine Payments Protocol](https://mpp.dev) - MPP specification and SDK
 - [Tempo CLI](https://tempo.xyz) - Tempo CLI installation and usage
 - [Tempo Documentation](https://mainnet.docs.tempo.xyz) - Tempo network docs
