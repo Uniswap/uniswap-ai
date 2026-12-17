@@ -124,8 +124,9 @@ export class AnthropicProvider implements ApiProvider {
     this.temperature = config.temperature;
     // Room for adaptive thinking plus a detailed answer: a truncated response
     // starves the correctness/completeness rubrics and flakes the eval, and a
-    // truncated judge verdict fails to parse.
-    this.maxTokens = config.maxTokens ?? 32000;
+    // truncated judge verdict fails to parse. Not higher: the API reserves the
+    // full ceiling against the output-tokens-per-minute limit on every request.
+    this.maxTokens = config.maxTokens ?? 16000;
   }
 
   id(): string {
@@ -178,9 +179,11 @@ export class AnthropicProvider implements ApiProvider {
         logProbs: undefined,
       };
     } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      console.error(`[anthropic-provider] ${this.model}: ${message}`);
       return {
         output: '',
-        error: error instanceof Error ? error.message : String(error),
+        error: message,
         tokenUsage: { total: 0, prompt: 0, completion: 0 },
       };
     }

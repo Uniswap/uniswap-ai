@@ -5,6 +5,12 @@ description: 'v4-sdk-integration Skill Evaluation'
 prompts:
   - file://prompt-wrapper.txt
 
+# Two cases at a time per suite: CI runs up to five suites at once, and every
+# request reserves its full token ceiling against the output-tokens-per-minute
+# rate limit, so higher fan-out gets every request rejected with a 429.
+evaluateOptions:
+  maxConcurrency: 2
+
 # Provider configuration
 providers:
   - id: file://../../scripts/anthropic-provider.ts
