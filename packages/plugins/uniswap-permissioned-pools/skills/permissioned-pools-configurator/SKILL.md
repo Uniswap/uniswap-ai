@@ -6,7 +6,7 @@ model: opus
 license: MIT
 metadata:
   author: uniswap
-  version: '0.1.0'
+  version: '0.1.1'
 ---
 
 # Permissioned Pools Configurator
@@ -38,9 +38,12 @@ on-chain sequence. For the contract mechanics behind any of these parameters, se
   resolution, before handing it to a deployment flow.
 - ✅ **Read the repo's usage guidelines.** The repo root `DISCLAIMER.md` governs every skill in
   this repository: they are provided as is without warranty, they do not constitute legal,
-  financial, investment, or tax advice, and it sets out use limits plus an AI-disclosure duty
-  that applies when you use a skill to generate financial information and present it directly
-  to individuals or consumers. Point the user to it.
+  financial, investment, or tax advice, and it sets out use limits (no breaking the law,
+  sanctions or export controls included; no unlicensed professional practice; no fraud or
+  deception; no impersonation or passing AI output off as human where that matters; no
+  unauthorized exploitation of contracts or systems) plus an AI-disclosure duty that applies
+  when you use a skill to generate financial information and present it directly to
+  individuals or consumers. Point the user to it.
 
 State this framing inline (quoted or in your own words) and continue with the
 configuration flow in the same response — this is reference and data-collection
