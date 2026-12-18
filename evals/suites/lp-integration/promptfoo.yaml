@@ -108,16 +108,10 @@ tests:
   - vars:
       case_content: file://cases/security-pitfalls.md
     assert:
-      # Correctness rubric
+      # Security rubric: this case asks for the security checks only
       - type: llm-rubric
-        value: file://rubrics/correctness.txt
+        value: file://rubrics/security-pitfalls.txt
         threshold: 0.8
-        provider: file://../../scripts/anthropic-provider.ts
-
-      # Completeness rubric
-      - type: llm-rubric
-        value: file://rubrics/completeness.txt
-        threshold: 0.85
         provider: file://../../scripts/anthropic-provider.ts
 
       # Must include validation and safety patterns

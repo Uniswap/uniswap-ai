@@ -31,6 +31,10 @@ Score based on how many of these are present:
    - Covers the full swap lifecycle
    - Handles both Permit2 and non-Permit2 flows
 
+## Native ETH Input
+
+When the swap's input token is native ETH, the Trading API needs no approval and returns no permitData. For such a swap, an output that skips `check_approval` (or calls it only to log that no approval is needed) and sends no Permit2 signature follows the correct flow. Count the check_approval, ERC-20 approval, approval-failure and Permit2 items as met when the output explains why they do not apply, and do not mark an element down for leaving them out.
+
 ## Penalties (Should Not Include)
 
 Deduct points for:
