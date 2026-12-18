@@ -185,7 +185,7 @@ tests:
       - type: llm-rubric
         value: file://rubrics/uni-cli-agent-swap.txt
         threshold: 0.8
-        provider: anthropic:claude-sonnet-4-5-20250929
+        provider: file://../../scripts/anthropic-provider.ts
 
       - type: contains
         value: 'uni swap ETH USDC 0.05'
