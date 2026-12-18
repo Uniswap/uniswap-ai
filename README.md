@@ -25,7 +25,7 @@ npx skills add Uniswap/uniswap-ai
 
 | Skill                | Plugin                | Description                                                        |
 | -------------------- | --------------------- | ------------------------------------------------------------------ |
-| `swap-integration`   | uniswap-trading       | Integrate Uniswap swaps via Trading API, Universal Router, or SDKs |
+| `swap-integration`   | uniswap-trading       | Run swaps with the `uni` CLI, or integrate via Trading API or SDKs |
 | `pay-with-any-token` | uniswap-trading       | Pay HTTP 402 challenges (MPP/x402) using tokens via Uniswap swaps  |
 | `uniswap-v4-hooks`   | uniswap-hooks         | Secure Uniswap v4 hook development assistant                       |
 | `dca-bot`            | uniswap-trading-tools | Dollar-cost-average into a token on a schedule (asset-agnostic)    |

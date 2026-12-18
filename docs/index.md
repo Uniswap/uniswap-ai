@@ -19,7 +19,7 @@ features:
     details: Security-first Uniswap v4 hook creation with audit checklists, vulnerability analysis, and best practices.
   - icon: 💱
     title: Swap Integration
-    details: Integrate Uniswap swaps via Trading API, Universal Router SDK, or direct smart contract calls.
+    details: Run swaps with the uni CLI, or integrate them via Trading API, Universal Router SDK, or direct smart contract calls.
   - icon: 🏦
     title: CCA Auctions
     details: Configure and deploy Continuous Clearing Auction smart contracts for fair token distribution.
@@ -63,7 +63,7 @@ Security-first guide for Uniswap v4 hook development covering threat models, per
 
 ### Swap Integration
 
-Integrate Uniswap swaps into your application using the Trading API, Universal Router SDK, or direct smart contract calls.
+Run Uniswap swaps with the `uni` CLI, or integrate them into your application using the Trading API, Universal Router SDK, or direct smart contract calls.
 
 ```text
 /swap-integration
