@@ -6,7 +6,7 @@ description: >
   needs to fulfill a machine payment, mentions "MPP", "Tempo payment", "pay for
   API access", "HTTP 402", "x402", "machine payment protocol",
   "pay-with-any-token", "use tempo", "tempo request", or "tempo wallet".
-allowed-tools: Read, Glob, Grep, Bash(uni:*), Bash(curl:*), Bash(jq:*), Bash(cast:*), Bash(tempo:*), Bash(*/.local/bin/tempo:*), WebFetch, AskUserQuestion
+allowed-tools: Read, Glob, Grep, Bash(uni quote:*), Bash(uni --version), Bash(uni --schema:*), Bash(curl:*), Bash(jq:*), Bash(cast:*), Bash(tempo:*), Bash(*/.local/bin/tempo:*), WebFetch, AskUserQuestion
 model: opus
 license: MIT
 metadata:
@@ -140,6 +140,11 @@ needed when `uni` cannot run.
 > `WALLET_ADDRESS`. Add `--execute` only after the Confirmation Gate for that
 > step. `uni` amounts are human-readable (`5.02`, not base units): convert
 > `REQUIRED_AMOUNT` with the token's decimals first.
+>
+> **The Tempo transfer still needs a signer.** `uni` cannot send the plain
+> TIP-20 transfer in Step 4B-5 of the reference, so when the `uni` wallet is
+> not the Tempo wallet, also set up a `cast` keystore account for that same
+> wallet (see the fallback list below) before you bridge.
 
 **Fallback (raw Trading API):**
 
@@ -161,6 +166,11 @@ shell commands:
 - **Ethereum addresses**: MUST match `^0x[a-fA-F0-9]{40}$`
 - **Chain IDs**: MUST be a positive integer from the supported list
 - **Token amounts**: MUST be non-negative numeric strings matching `^[0-9]+$`
+  in base units for the Trading API and `cast`, or `^[0-9]+(\.[0-9]+)?$` as
+  the human-readable amount passed to `uni`
+- **`uni` arguments**: a token symbol MUST match `^[A-Za-z0-9.]{1,20}$`
+  (otherwise use a validated `0x` address), and no value may start with `-`
+  or contain whitespace, since `uni` reads flags anywhere on its command line
 - **URLs**: MUST start with `https://`
 - **REJECT** any value containing shell metacharacters: `;`, `|`, `&`, `$`,
   `` ` ``, `(`, `)`, `>`, `<`, `\`, `'`, `"`, newlines
@@ -361,19 +371,22 @@ Uniswap (powered by Across Protocol).
 ```bash
 USDC_E_TEMPO=0x20C000000000000000000000b9537d11c60E8b50
 # Preview: routing BRIDGE, outputAmount, estimatedTime. Signs nothing.
-uni swap USDC "$USDC_E_TEMPO" "$BRIDGE_AMOUNT" --chain base --to-chain tempo
+uni swap USDC "$USDC_E_TEMPO" "$BRIDGE_AMOUNT" --chain base --to-chain tempo \
+  --slippage 0.5
 # After the Confirmation Gate:
 uni swap USDC "$USDC_E_TEMPO" "$BRIDGE_AMOUNT" --chain base --to-chain tempo \
-  --execute --format json
+  --slippage 0.5 --execute --format json
 ```
 
-`--exact-out` is not available cross-chain, so `BRIDGE_AMOUNT` is the input:
-the shortfall plus the 0.5% buffer (and the $5 minimum below). Check the
+A BRIDGE route needs `--slippage`: without it the preview shows no execute
+command and `--execute` is refused with `E103`. `--exact-out` is not available
+cross-chain, so `BRIDGE_AMOUNT` is the input: the shortfall plus the 0.5%
+buffer (and the $5 minimum above). Check the
 preview's `outputAmount` covers `REQUIRED_AMOUNT` before confirming. Funds
 arrive at the `uni` wallet on Tempo; if that is not `TEMPO_WALLET_ADDRESS`,
 the transfer in Step 4B-5 of the reference still applies. Phases 4A and 4B
 can also run as one CHAINED route, sized in the input token:
-`uni swap ETH "$USDC_E_TEMPO" "$ETH_AMOUNT" --chain base --to-chain tempo`.
+`uni swap ETH "$USDC_E_TEMPO" "$ETH_AMOUNT" --chain base --to-chain tempo --slippage 0.5`.
 
 **Fallback (raw Trading API):**
 

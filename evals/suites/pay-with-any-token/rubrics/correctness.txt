@@ -17,8 +17,9 @@ Required Elements (Must Include):
    For ERC-20 source chains (Base, Ethereum, Arbitrum), either path satisfies this element:
    - The uni CLI (preferred): `uni swap ... --exact-out` for the source-chain swap (preview
      first, then `--max-in <maximumInput> --execute` after confirmation) and
-     `uni swap USDC <USDC.e on Tempo> <amount> --chain <source> --to-chain tempo` for the bridge,
-     sized as the shortfall plus a buffer because exact output is not available cross-chain.
+     `uni swap USDC <USDC.e on Tempo> <amount> --chain <source> --to-chain tempo --slippage <pct>`
+     for the bridge (a bridge without `--slippage` cannot be executed), sized as the shortfall
+     plus a buffer because exact output is not available cross-chain.
      `--execute` must never run before the user confirms.
    - The raw Trading API (fallback): references the correct base URL
      (trade-api.gateway.uniswap.org), uses EXACT_OUTPUT type for the swap quote (NOT EXACT_INPUT

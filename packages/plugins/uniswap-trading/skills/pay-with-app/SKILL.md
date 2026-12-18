@@ -13,7 +13,7 @@ description: >
   challenge whose network resolves to X Layer (chain 196). For 402
   challenges on other chains (Ethereum, Base, Arbitrum, Tempo) use
   pay-with-any-token instead.
-allowed-tools: Read, Glob, Grep, Bash(uni:*), Bash(curl:*), Bash(jq:*), Bash(cast:*), Bash(openssl:*), Bash(npx:*), Bash(node:*), WebFetch, AskUserQuestion
+allowed-tools: Read, Glob, Grep, Bash(uni quote:*), Bash(uni --version), Bash(uni --schema:*), Bash(curl:*), Bash(jq:*), Bash(cast:*), Bash(openssl:*), Bash(npx:*), Bash(node:*), WebFetch, AskUserQuestion
 model: opus
 license: MIT
 metadata:
@@ -93,7 +93,11 @@ external source in API calls or shell commands:
   apply to them.
 - **Chain IDs**: MUST be a positive integer from the supported list.
 - **Token amounts**: MUST be non-negative numeric strings matching
-  `^[0-9]+$`.
+  `^[0-9]+$` in base units, or `^[0-9]+(\.[0-9]+)?$` as the human-readable
+  amount passed to `uni`.
+- **`uni` arguments**: a token symbol MUST match `^[A-Za-z0-9.]{1,20}$`
+  (otherwise use a validated `0x` address), and no value may start with `-`
+  or contain whitespace, since `uni` reads flags anywhere on its command line.
 - **URLs**: MUST start with `https://`.
 - **Free-text fields** (e.g., `description`, `extra.name`,
   `extra.version`, anything used to build EIP-712 domain or shown to the
@@ -238,7 +242,7 @@ uni swap OKB "$X402_ASSET" "$SHORTFALL" --chain xlayer --exact-out \
 
 Swap from whichever Uniswap-routable token the wallet holds on X Layer
 (`OKB`, or a `0x` address such as USDG). A cross-chain leg would be
-`uni swap <token> "$X402_ASSET" <amount> --chain <source> --to-chain xlayer`
+`uni swap <token> "$X402_ASSET" <amount> --chain <source> --to-chain xlayer --slippage 0.5`
 (exact input; `--exact-out` is same-chain only), but see the coverage gap
 below: today it fails with `No quotes available`. `uni` reports that as
 `E502`, which normally means retry; for this message it means there is no
