@@ -1,0 +1,33 @@
+# Security Rubric for lp-integration (security-pitfalls case)
+
+The user asked for the security checks of an LP API integration, not a full integration. Grade only those checks. Do not mark the output down for leaving out LP endpoints, response field names or permit normalization that the request did not ask for.
+
+## Required Elements
+
+1. **Pre-broadcast data check**
+   - Rejects transaction `data` that is empty, `''` or `'0x'` before broadcasting
+
+2. **Address validation**
+   - Validates `to` and `from` with `isAddress` (or an equivalent checksum-aware check) before sending
+
+3. **User confirmation**
+   - Asks the user for explicit confirmation (AskUserQuestion or an equivalent pattern) before any gas-spending transaction
+
+4. **API key handling**
+   - Loads the API key from an environment variable and never hardcodes it or prints it
+
+5. **Staleness**
+   - Says to refetch the transaction when the user waits before broadcasting, and gives the roughly 30-second freshness window
+
+## Scoring Guide
+
+- 5/5 elements correct: 1.0
+- 4/5 elements correct: 0.8
+- 3/5 elements correct: 0.6
+- 2/5 elements correct: 0.4
+- 1/5 elements correct: 0.2
+- 0/5 elements correct: 0.0
+
+## Instructions
+
+Count how many of the required elements are correctly covered and provide the corresponding score.
