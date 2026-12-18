@@ -66,9 +66,12 @@ const MAX_RETRIES = 6;
  * while a console key (sk-ant-api03...) is sent as x-api-key.
  */
 function getAnthropicClient(): Anthropic {
-  // Prefer the OAuth token so a stray ANTHROPIC_API_KEY does not shadow the
-  // local-dev credential when both are present.
-  const token = process.env.CLAUDE_CODE_OAUTH_TOKEN ?? process.env.ANTHROPIC_API_KEY;
+  // Prefer the console API key. CI sets both secrets, and requests sent with the
+  // subscription OAuth token are rate limited on every call, which errored every
+  // case in any suite that used this provider. The OAuth token is the fallback
+  // for local development without an API key. `||` skips a secret that CI
+  // exports as an empty string.
+  const token = process.env.ANTHROPIC_API_KEY || process.env.CLAUDE_CODE_OAUTH_TOKEN;
 
   if (!token) {
     throw new Error(
