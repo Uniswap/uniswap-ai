@@ -24,7 +24,7 @@ Each skill declares these as `prerequisites` in its frontmatter. The only net-ne
 
 ## Execution model
 
-Execution always goes through the Uniswap Trading API path of `swap-integration`. Target-chain templates may document RPC, indexing, funding, or market-data constraints; skills still execute through the Trading API / router path regardless of chain. Operators choose an execution mode, `confirm` (default) or `autonomous`. See `references/execution-model.md`.
+Execution goes through the `uni` CLI as documented in `swap-integration`, falling back to its Trading API path only where `references/execution-model.md` allows. Target-chain templates may document RPC, indexing, funding, or market-data constraints; skills still execute through the Trading API / router path regardless of chain. Operators choose an execution mode, `confirm` (default) or `autonomous`. See `references/execution-model.md`.
 
 Skills do not own funding. Read the selected template for funding constraints; on insufficient balance or gas the skills skip the action and report it rather than topping up or moving funds onto the chain.
 

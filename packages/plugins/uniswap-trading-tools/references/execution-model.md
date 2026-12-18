@@ -6,15 +6,30 @@ How uniswap-trading-tools skills execute trades. The rule: skills never build sw
 
 Execute every swap with the `uni` CLI, Uniswap's swap CLI, as documented in the `swap-integration` skill (uniswap-trading). `uni` calls the Trading API and handles token approval, Permit2, UniswapX orders, gas, and submission itself, and refuses to sign a transaction that does not match its quote. A skill only supplies the tokens, the amount, and the chain.
 
-| Step                                              | Command                                                                   |
-| ------------------------------------------------- | ------------------------------------------------------------------------- |
-| Price a leg or check a price condition            | `uni quote <tokenIn> <tokenOut> <amount> --chain <chainId> --format json` |
-| Dry-run / preview a swap                          | `uni swap <tokenIn> <tokenOut> <amount> --chain <chainId> --format json`  |
-| Broadcast (see [Execution mode](#execution-mode)) | the same `uni swap` command with `--execute`                              |
+| Step                                              | Command                                                                                                                 |
+| ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Price a leg or check a price condition            | `uni quote <tokenIn> <tokenOut> <amount> --chain <chainId> --format json`                                               |
+| Dry-run / preview a swap                          | `uni swap <tokenIn> <tokenOut> <amount> --chain <chainId> --slippage <maxSlippagePct> --gas-speed normal --format json` |
+| Broadcast (see [Execution mode](#execution-mode)) | the same `uni swap` command with `--execute`                                                                            |
 
-- Tokens are `0x` addresses from the selected target-chain template (or `ETH` for the native token where the chain's gas token is ETH). Amounts are human-readable decimals, not base units. `--chain` takes the template's chain id.
-- `uni swap` without `--execute` signs nothing; it is the dry run. Its `wallet` and `chain` fields name the address and chain `--execute` would use: check them against the template before any broadcast.
-- Read the result from the JSON: `txHash`, `status`, and `explorerUrl` (or `orderId` for a UniswapX order). Branch on the exit code: `0` success, `64` bad input (do not retry), `2` missing key or wallet, `65` network or API failure (retry later, except an `E502` whose message says `No quotes available`: the pair has no route, so record a skip instead of retrying), `66` on-chain revert (record it; transfer-restriction reverts land here), `67` timeout, `69` a precondition such as too little gas.
+- Tokens are `0x` addresses from the selected target-chain template (or `ETH` for the native token where the chain's gas token is ETH). Amounts are human-readable decimals, not base units, rounded down to the token's decimals (an amount with more decimals than the token has is refused with `E103`). `--chain` takes the template's chain id.
+- Always pass `--slippage` with the operator's maximum slippage guardrail. Without it `uni` uses the Trading API's tolerance, which can be up to 5.5%. Pass `--gas-speed normal` for scheduled trades: `uni` defaults to `urgent`.
+- `uni swap` without `--execute` signs nothing; it is the dry run. Its `wallet` and `chainId` fields name the address and chain `--execute` would use: check them against the template's wallet and numeric chain id before any broadcast. `--execute` fetches a fresh quote, so the trade that runs can differ from the preview within the `--slippage` bound: say so when showing a preview in `confirm` mode.
+- Read the result from the JSON: `txHash`, `status`, and `explorerUrl` (or `orderId` for a UniswapX order). Branch on the exit code:
+
+| Exit | Meaning                                    | What the skill does                                                                                                                       |
+| ---- | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `0`  | Success                                    | Record the result.                                                                                                                        |
+| `64` | Bad input                                  | Record the error. Do not retry.                                                                                                           |
+| `2`  | Missing key or wallet                      | Stop and report.                                                                                                                          |
+| `65` | Network or API failure                     | Retry on a later wake. An `E502` whose message says `No quotes available` means the pair has no route: record a skip instead of retrying. |
+| `66` | On-chain revert                            | Record it (transfer-restriction reverts land here).                                                                                       |
+| `67` | Timed out before a final state             | Record the attempt as **pending** (see below). Do not re-execute.                                                                         |
+| `69` | Precondition, such as too little gas       | Skip and report.                                                                                                                          |
+| `70` | An integrity check refused a quote or sign | Record it as **pending** if it carries a `txHash`, otherwise as failed. Never retry automatically: earlier steps may have moved funds.    |
+| `1`  | Anything else                              | Stop and report.                                                                                                                          |
+
+- **Pending attempts.** Any error that carries a `txHash`, and every exit `67`, may still land on chain. Write the attempt to state as pending, with its `txHash` (or the time and wallet when there is none), before doing anything else. While a pending attempt exists for a period, intent or leg, do not run `--execute` for it again: on the next wake, look the hash up (receipt or explorer) or check the wallet's balance change, and mark it done or failed from what you find. Count a pending attempt's amount against the spend caps until it resolves. This is what stops a slow transaction from turning into a double buy.
 - `uni` reads `UNI_API_KEY` and the signer (`UNI_PRIVATE_KEY` or `UNI_MNEMONIC`) from the environment or `~/.uniswap/.env`. Never read, print, or store those values in state or logs.
 - Install it from [Uniswap/uni-cli-releases](https://github.com/Uniswap/uni-cli-releases) (macOS and Linux).
 
@@ -27,7 +42,7 @@ Why a router path and not raw on-chain calls: target-chain templates may have RP
 Most Uniswap pools hold WETH, so a pool `Swap` log always references WETH. A native-ETH leg of a swap is a router wrap/unwrap step, not an ERC-20 transfer event. Skills must therefore:
 
 - Treat ETH and WETH as **equivalent** for allowlist checks and asset matching. A leader buying ETH and a copy of that buy denominated in WETH are the same asset.
-- Leave the execution form (native ETH vs WETH) for each swap to `uni` (or the Trading API fallback). `uni` takes `ETH` for the native token and maps it to `0x0000000000000000000000000000000000000000`, and the Trading API performs WRAP / UNWRAP as needed. Skills do not decide whether a leg settles in native ETH or WETH.
+- Choose the execution form from the follower's or agent wallet's balances, because `uni` swaps exactly the token it is given: `ETH` (native, which `uni` maps to the zero address) and the WETH address are different tokens to it, and it does not wrap or unwrap on its own. To spend, pass `ETH` when the wallet holds native ETH and the WETH address when it holds WETH; if it holds too little of the chosen form, skip and report (an `E801` balance error, exit `69`). To receive, pass the form the operator configured (default: `ETH`). Never hand-roll a separate wrap or unwrap transaction.
 
 This is the rule the copy-trade skill cites when matching a leader's ETH activity against a WETH pool log.
 
@@ -48,7 +63,7 @@ Every skill exposes an execution mode chosen by the operator who runs the agent:
 | `confirm` (default) | Run the `uni swap` preview, show it, and add `--execute` only after the user approves that transaction. Reuses the swap-integration spend gate. |
 | `autonomous`        | Run `uni swap --execute` without per-transaction prompts, only within guardrails.                                                               |
 
-Autonomous mode requires all of: a spend cap (per run and per period), a token allowlist, a dry-run first (a `uni swap` preview the operator has reviewed), and a kill switch. Default to `confirm`. Never add `--execute` in any other case: it is the only gate between a preview and spent funds. This mirrors the session-key / spend-permission model used by agent wallets.
+Autonomous mode requires all of: a spend cap (per run and per period), a maximum slippage, a token allowlist, a dry-run first (a `uni swap` preview the operator has reviewed), and a kill switch. The skills pre-approve only read-only `uni` commands, so in Claude Code an unattended run also needs the operator to allow `Bash(uni swap:*)` in that agent's own permission settings; in `confirm` mode leave it unallowed, so the harness prompts before every `uni swap` as well. Default to `confirm`. Never add `--execute` in any other case: it is the only gate between a preview and spent funds. This mirrors the session-key / spend-permission model used by agent wallets.
 
 ## Operator guardrail collection
 
@@ -58,6 +73,7 @@ Every skill needs:
 
 - **Per-run spend cap**: the maximum notional the skill may spend in one invocation.
 - **Per-period spend cap**: the maximum notional the skill may spend across the configured cadence period.
+- **Maximum slippage**: the percentage passed as `--slippage` on every `uni swap` (default `0.5`).
 
 Copy-trade also needs:
 

@@ -1,7 +1,7 @@
 ---
 name: index-bot
 description: This skill should be used when the user asks to "create an index", "build a basket of top assets", "buy a weighted basket", "make a portfolio of assets", "equal-weight basket", "rebalance my portfolio", "track the top N tokens", or wants an automated, weighted multi-asset basket that buys in one pass and rebalances on a cadence. Builds the basket spec, delegates each buy and rebalance swap to the uni CLI (via swap-integration), and records target weights in state.
-allowed-tools: Read, Write, Edit, Glob, Grep, Bash(uni:*), Bash(npm:*), Bash(npx:*), Bash(curl:*), WebFetch, AskUserQuestion
+allowed-tools: Read, Write, Edit, Glob, Grep, Bash(uni quote:*), Bash(uni --version), Bash(uni --schema:*), Bash(npm:*), Bash(npx:*), Bash(curl:*), WebFetch, AskUserQuestion
 model: sonnet
 license: MIT
 metadata:
@@ -98,7 +98,7 @@ Before any execution:
 
 ### Step 4: Buy the basket (delegate)
 
-For each leg, run `uni swap <fundingToken> <legToken> <legAmount> --chain <chainId> --format json` (see `../../references/execution-model.md`) with the target chain id and token addresses from the selected template. The run's dry-run is these previews. Add `--execute` only after the operator approves the basket (in `confirm` mode) or once every autonomous guardrail holds. If `uni` cannot run here, use the swap-integration Trading API fallback (`check_approval` then `quote` then `swap`, then sign and broadcast via viem).
+For each leg, run `uni swap <fundingToken> <legToken> <legAmount> --chain <chainId> --slippage <maxSlippagePct> --gas-speed normal --format json` (see `../../references/execution-model.md`) with the target chain id and token addresses from the selected template. The run's dry-run is these previews. Add `--execute` only after the operator approves the basket (in `confirm` mode) or once every autonomous guardrail holds. Record each leg's outcome in state as it resolves. A leg that times out (exit `67`), is refused by an integrity check (exit `70`) or fails with a `txHash` is **pending**: it counts against the spend caps, and no later run executes it again until its transaction or the balance change shows how it ended (see the exit-code table in `../../references/execution-model.md`). If `uni` cannot run here, use the swap-integration Trading API fallback (`check_approval` then `quote` then `swap`, then sign and broadcast via viem).
 
 Do NOT reimplement quoting, approvals, swap-body construction, or signing. Sequence legs with a short delay to respect Trading API rate limits, and handle a failed leg without abandoning the rest of the basket (report it and continue).
 

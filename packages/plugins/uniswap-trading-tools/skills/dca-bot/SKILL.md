@@ -1,7 +1,7 @@
 ---
 name: dca-bot
 description: This skill should be used when the user wants to "dca into" a token, "buy X every day", set up a "recurring buy", "dollar cost average" into an asset, "schedule a buy", or "auto-buy on a dip". Buys a fixed amount into a token on a schedule, optionally only when a condition holds (for example only when ETH is below a price threshold). The host agent's scheduler wakes the skill on a cadence; each wake is one self-contained run.
-allowed-tools: Read, Write, Edit, Glob, Grep, Bash(uni:*), Bash(npm:*), Bash(npx:*), Bash(curl:*), WebFetch, AskUserQuestion
+allowed-tools: Read, Write, Edit, Glob, Grep, Bash(uni quote:*), Bash(uni --version), Bash(uni --schema:*), Bash(npm:*), Bash(npx:*), Bash(curl:*), WebFetch, AskUserQuestion
 model: sonnet
 license: MIT
 metadata:
@@ -84,8 +84,8 @@ Also check the wallet can cover the buy: it must hold enough of the funding toke
 Run the buy with `uni` (see `../../references/execution-model.md`), using the target chain id and token addresses from the selected template:
 
 ```bash
-uni swap <tokenIn> <tokenOut> <amount> --chain <chainId> --format json            # preview
-uni swap <tokenIn> <tokenOut> <amount> --chain <chainId> --format json --execute  # broadcast
+uni swap <tokenIn> <tokenOut> <amount> --chain <chainId> --slippage <maxSlippagePct> --gas-speed normal --format json            # preview
+uni swap <tokenIn> <tokenOut> <amount> --chain <chainId> --slippage <maxSlippagePct> --gas-speed normal --format json --execute  # broadcast
 ```
 
 In `confirm` mode, show the preview and add `--execute` only after the operator approves. In `autonomous` mode, add it only once every autonomous guardrail holds. The skill MUST NOT build quote, approval, swap, or signing logic of its own; it only supplies parameters (tokenIn, tokenOut, amount, chain id) and reads back `txHash` and `status`. If `uni` cannot run here, use the `swap-integration` Trading API fallback with the same parameters plus the swapper address.
@@ -94,7 +94,7 @@ If the selected template has RPC or raw-transaction constraints, treat them as t
 
 ### Step 8: Update state
 
-On a successful broadcast, write the current period, timestamp, and the resulting transaction hash to the state file so the next wake is idempotent. On failure, record the error and leave the period unmarked so a later wake can retry.
+On a successful broadcast, write the current period, timestamp, and the resulting transaction hash to the state file so the next wake is idempotent. On failure, follow the exit-code table in `../../references/execution-model.md`. A timeout (exit `67`), an integrity refusal (exit `70`) or any error that carries a `txHash` marks the period **pending**, with the hash, and counts against the spend caps: the next wake checks that transaction or the balance change and never runs `--execute` for a pending period. Only an error that cannot have reached the chain (bad input, no route, a network failure before submission) leaves the period unmarked for a later wake to retry.
 
 ## Execution mode
 

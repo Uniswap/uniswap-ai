@@ -56,7 +56,7 @@ Real-world-asset gating is enforced at the token level, so a mirror swap can rev
 
 - **No history backfill on the first run.** The first run sets the cursor to the current head block and mirrors nothing on that pass, so a leader's past trades are not replayed. Replaying history is only done if you explicitly opt in.
 - **Multi-hop trades mirror as net intent.** A leader route like `USDG -> WETH -> AAAx` is collapsed to one intent (`USDG -> AAAx`) and mirrored once, not as each hop. Mirroring every hop would wrongly buy and then re-spend the intermediate token. Independent swaps batched in one transaction stay separate and are each mirrored separately.
-- **ETH and WETH are the same asset for matching.** Pool logs always reference WETH (the ERC-20), so a leader's ETH leg is matched and mirrored as WETH. An allowlist entry for either ETH or WETH satisfies the match; `uni` and the Trading API behind it own whether the mirror settles in native ETH or WETH.
+- **ETH and WETH are the same asset for matching.** Pool logs always reference WETH (the ERC-20), so a leader's ETH leg is matched and mirrored as WETH. An allowlist entry for either ETH or WETH satisfies the match; For the mirror itself the skill picks the form from the follower's balances (`ETH` or the WETH address), since `uni` treats the two as different tokens.
 - **Limited to Uniswap swaps.** This skill supports the decoding of swaps by the leader only when they were executed through Uniswap protocols. Swaps executed through other protocols are not supported.
 
 ## Related Resources
