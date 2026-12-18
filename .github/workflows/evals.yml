@@ -211,7 +211,7 @@ jobs:
           ANTHROPIC_SERVICE_ACCOUNT_ID: ${{ vars.ANTHROPIC_SERVICE_ACCOUNT_ID }}
           ANTHROPIC_WORKSPACE_ID: ${{ vars.ANTHROPIC_WORKSPACE_ID }}
           # A pull request runs the base branch's provider, which reads this key
-          # until federation support is on the base branch. Remove both secrets
+          # until federation support is on the base branch. Remove this secret
           # once it is.
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           SUITE_INPUT: ${{ github.event.inputs.suite }}
@@ -435,7 +435,7 @@ jobs:
           # Output summary
           echo "## Eval Results" >> "$GITHUB_STEP_SUMMARY"
           echo "" >> "$GITHUB_STEP_SUMMARY"
-          echo "| Suite | Passed | Failed | Errored | Cost |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Suite | Passed | Failed | Errored | Subject cost |" >> "$GITHUB_STEP_SUMMARY"
           echo "|-------|--------|--------|---------|------|" >> "$GITHUB_STEP_SUMMARY"
           echo -e "$RESULTS_SUMMARY" >> "$GITHUB_STEP_SUMMARY"
           echo "| **Total** | **$TOTAL_PASS** | **$TOTAL_FAIL** | **$TOTAL_ERROR** | **\$${TOTAL_COST}** |" >> "$GITHUB_STEP_SUMMARY"
@@ -527,7 +527,7 @@ jobs:
             | Passed | ${totalPass} |
             | Failed | ${totalFail} |
             | Errored | ${totalError} |
-            | Inference Cost | $${totalCost} |
+            | Inference cost (subject model, excludes judge) | $${totalCost} |
 
             [View full results](${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId})`;
 
