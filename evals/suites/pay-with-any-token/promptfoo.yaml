@@ -1,26 +1,27 @@
 # yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
 description: 'pay-with-any-token Skill Evaluation'
 
-# Note: The same model family (claude-sonnet-4-5) is used as both subject and judge.
+# Note: The same model (the shared provider's default) is used as both subject and judge.
 # This is a known cost/speed tradeoff. The rubric thresholds are set conservatively
 # to partially compensate. For high-stakes eval runs, consider a different judge model.
 
 prompts:
   - file://prompt-wrapper.js
 
+# Two cases at a time per suite: CI runs up to five suites at once, and every
+# request reserves its full token ceiling against the output-tokens-per-minute
+# rate limit, so higher fan-out gets every request rejected with a 429.
+evaluateOptions:
+  maxConcurrency: 2
+
 providers:
-  - id: anthropic:claude-sonnet-4-5-20250929
-    config:
-      temperature: 0
-      max_tokens: 8192
+  - id: file://../../scripts/anthropic-provider.ts
 
 defaultTest:
   options:
-    timeout: 120000
+    timeout: 300000 # 5 minutes per case: the model thinks before answering
     provider:
-      id: anthropic:claude-sonnet-4-5-20250929
-      config:
-        temperature: 0
+      id: file://../../scripts/anthropic-provider.ts
 
 tests:
   - vars:

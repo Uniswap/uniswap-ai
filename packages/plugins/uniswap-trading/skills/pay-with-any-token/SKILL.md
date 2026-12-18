@@ -231,6 +231,11 @@ If multiple payment methods are accepted, select the cheapest in Step 2.
 > **REQUIRED:** You must have the user's source wallet address (the ERC-20
 > wallet with the private key, NOT the Tempo CLI wallet). Use `AskUserQuestion`
 > if not provided. Store as `WALLET_ADDRESS`.
+>
+> When the address is missing, ask for it and stop there. Say in a
+> sentence or two what happens next, but do not lay out a funding path,
+> step list or gate tables until the address is known: the right path
+> depends on what that wallet holds.
 
 Also capture the **Tempo wallet address** (the funding destination):
 

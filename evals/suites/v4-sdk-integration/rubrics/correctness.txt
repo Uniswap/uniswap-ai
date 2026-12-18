@@ -8,7 +8,8 @@ Score based on how many of these are correctly implemented:
 
 1. **Correct SDK Imports**
    - Imports from `@uniswap/v4-sdk` (V4Planner, Actions, Pool, etc.)
-   - Imports from `@uniswap/sdk-core` for token/currency types
+   - Imports from `@uniswap/sdk-core` for token/currency types, when the answer builds token,
+     currency or `Percent` objects (raw addresses and bigints need no sdk-core import)
    - Imports from `@uniswap/universal-router-sdk` when constructing swap calldata
 
 2. **V4Planner and RoutePlanner Usage for Swap Execution**
@@ -36,6 +37,8 @@ Score based on how many of these are correctly implemented:
    - Uses `Pool.getPoolId()` to compute pool identifiers
    - Does NOT construct raw pool IDs by hand without using the SDK helper
    - Pool key is correctly constructed with currency0, currency1, fee, tickSpacing, hooks
+   - If the answer never needs a pool identifier (for example a multi-hop path built with
+     `encodeMultihopExactInPath`), count this element as met when it builds no raw pool ID
 
 ## Scoring Guide
 

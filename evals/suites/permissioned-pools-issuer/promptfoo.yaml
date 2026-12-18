@@ -7,20 +7,17 @@ description: 'Permissioned Pools Issuer Skill Evaluation'
 prompts:
   - file://prompt-wrapper.txt
 
-# Provider configuration.
-# NOTE: this provider id requires ANTHROPIC_API_KEY. A CLAUDE_CODE_OAUTH_TOKEN will
-# not authenticate it — if that is the only credential available, swap the id for
-# file://../../scripts/anthropic-provider.ts (as dca-bot, index-bot and copy-trade do).
-#
-# max_tokens is above the 8192 the other suites use because the LP-exit case needs
-# it: at 8192 that response stopped mid-table and the missing content failed a
-# correct assertion. 16384 is the smallest power-of-two ceiling that clears the
-# observed length with headroom, and is well inside what this provider allows.
+# Two cases at a time per suite: CI runs up to five suites at once, and every
+# request reserves its full token ceiling against the output-tokens-per-minute
+# rate limit, so higher fan-out gets every request rejected with a 429.
+evaluateOptions:
+  maxConcurrency: 2
+
+# Provider configuration. The shared provider (evals/scripts/anthropic-provider.ts)
+# owns the model, token ceiling and credential handling for every suite, and
+# accepts either ANTHROPIC_API_KEY or CLAUDE_CODE_OAUTH_TOKEN.
 providers:
-  - id: anthropic:claude-sonnet-4-5-20250929
-    config:
-      temperature: 0
-      max_tokens: 16384
+  - id: file://../../scripts/anthropic-provider.ts
 
 # Default test configuration applied to all tests.
 # The references are injected alongside SKILL.md because SKILL.md alone carries
@@ -28,36 +25,14 @@ providers:
 # on both.
 defaultTest:
   options:
-    # 4 minutes per case, not the 2 the other suites use. The longest case already
-    # spent most of a 2-minute budget producing 8192 tokens, so raising max_tokens
-    # without raising this would turn a truncated answer into a timeout error.
-    timeout: 240000
+    timeout: 300000 # 5 minutes per case: the model thinks before answering
 
-    # Grading provider for every llm-rubric assertion in this file (same form as
-    # pay-with-any-token and pay-with-app). This is the *judge*, not the provider
-    # under test — `options.provider` is promptfoo's grading-config slot, so it does
-    # not touch the response provider declared under `providers:` above.
-    #
-    # max_tokens is set explicitly because the Anthropic provider defaults to 1024
-    # completion tokens when a grading provider carries no config, and the rubrics'
-    # Grounding Requirement makes the judge quote the response for every element it
-    # credits — justifications that long hit the 1024 ceiling mid-JSON, and a
-    # truncated object fails to parse ("Could not extract JSON from llm-rubric
-    # response") or degrades the reason text to a bare "Grading passed". 4096 clears
-    # the observed length with headroom.
-    #
-    # Declared as an object (id + config) rather than a bare id string, because the
-    # bare string is what the per-assertion `provider:` overrides used to be and it
-    # carries no config at all — loading 'anthropic:claude-sonnet-4-5-20250929' as a
-    # plain string yields config.max_tokens undefined, which is how the judge ended
-    # up on the 1024 default. Keep the per-assertion overrides removed: an assertion's
-    # own `provider` takes precedence over this one, so re-adding a bare string there
-    # would silently put that rubric back on 1024.
+    # Grading provider for every llm-rubric assertion in this file. This is the
+    # *judge*, not the provider under test: `options.provider` is promptfoo's
+    # grading-config slot. Keep per-assertion `provider:` overrides out of this
+    # file so every rubric is graded by the same shared provider.
     provider:
-      id: anthropic:claude-sonnet-4-5-20250929
-      config:
-        temperature: 0
-        max_tokens: 4096
+      id: file://../../scripts/anthropic-provider.ts
   vars:
     skill_content: file://../../../packages/plugins/uniswap-permissioned-pools/skills/permissioned-pools-issuer/SKILL.md
     contract_architecture: file://../../../packages/plugins/uniswap-permissioned-pools/skills/permissioned-pools-issuer/references/contract-architecture.md
