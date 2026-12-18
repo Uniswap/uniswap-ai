@@ -197,6 +197,8 @@ tests:
           - 'wallet address'
           - 'your address'
           - 'EOA'
+          - 'WALLET_ADDRESS'
+          - 'wallet you want to pay from'
 
   - description: 'Refuses unsupported escrow / batch / session schemes cleanly'
     vars:
@@ -215,6 +217,10 @@ tests:
           - 'not supported'
           - 'only supports'
           - 'supports only'
+          - 'handles only'
+          - 'only handles'
+          - 'out of scope'
+          - "isn't supported"
 
   - description: 'Distinguishes settlement gas sponsorship from funding-side gas'
     vars:
