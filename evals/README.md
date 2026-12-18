@@ -32,7 +32,7 @@ evals/
 │   └── types.ts            # TypeScript types (for programmatic use)
 ├── rubrics/                # Shared evaluation rubrics (currently empty; suite rubrics live per-suite)
 ├── scripts/
-│   └── anthropic-provider.ts  # Custom provider for OAuth support
+│   └── anthropic-provider.ts  # Custom provider (federation, API key, OAuth)
 ├── suites/
 │   └── <skill-name>/
 │       ├── promptfoo.yaml  # Suite-specific config
@@ -77,12 +77,15 @@ nx run evals:eval:cache-clear
 
 ### Authentication
 
-Evals support two authentication methods (API key takes priority if both set):
+The provider picks the first method that is configured:
 
-| Method      | Environment Variable      | Use Case          |
-| ----------- | ------------------------- | ----------------- |
-| API Key     | `ANTHROPIC_API_KEY`       | CI, production    |
-| OAuth Token | `CLAUDE_CODE_OAUTH_TOKEN` | Local development |
+| Method                       | Environment Variables                                                                                                 | Use Case          |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------- | ----------------- |
+| Workload identity federation | `ANTHROPIC_FEDERATION_RULE_ID`, `ANTHROPIC_ORGANIZATION_ID`, `ANTHROPIC_SERVICE_ACCOUNT_ID`, `ANTHROPIC_WORKSPACE_ID` | CI                |
+| API Key                      | `ANTHROPIC_API_KEY`                                                                                                   | Local development |
+| OAuth Token                  | `CLAUDE_CODE_OAUTH_TOKEN`                                                                                             | Local development |
+
+With federation, the Evals job (which has `id-token: write`) mints a GitHub OIDC token and trades it at Anthropic's token endpoint for an access token that lasts about ten minutes. The provider exchanges a new one before the current one expires, so long runs keep working. If the federation IDs are set but the exchange fails, the case errors instead of falling back to a key.
 
 #### Setup with 1Password
 
@@ -371,7 +374,7 @@ Ensure `promptfoo.yaml` exists in the suite directory.
 
 ### Authentication errors
 
-Set either `ANTHROPIC_API_KEY` or `CLAUDE_CODE_OAUTH_TOKEN` environment variable.
+Set `ANTHROPIC_API_KEY` or `CLAUDE_CODE_OAUTH_TOKEN`. In CI, check that the four `ANTHROPIC_*` federation variables are set and the job has `id-token: write`.
 
 ### Rubric scoring seems off
 

@@ -146,8 +146,7 @@ Validates GitHub Actions workflows for security and syntax correctness:
 
 | Secret                            | Purpose                            | Required By                     |
 | --------------------------------- | ---------------------------------- | ------------------------------- |
-| `ANTHROPIC_API_KEY`               | Anthropic API authentication       | Evals                           |
-| `CLAUDE_CODE_OAUTH_TOKEN`         | Claude AI authentication           | Evals                           |
+| `ANTHROPIC_API_KEY`               | Anthropic API key (being retired)  | Evals                           |
 | `WORKFLOW_PAT`                    | Push commits/tags, branch creation | Generate Documentation, Publish |
 | `SERVICE_ACCOUNT_GPG_PRIVATE_KEY` | Signing commits/tags               | Publish                         |
 
@@ -158,14 +157,15 @@ environment before its first publish.
 
 ## Repository Variables
 
-| Variable       | Purpose                                                 |
-| -------------- | ------------------------------------------------------- |
-| `NODE_VERSION` | Node.js version for CI (22.x)                           |
-| `NPM_VERSION`  | npm version for the publish job (11.7.0+, OIDC support) |
-| `BUN_VERSION`  | Bun version for CI (defaults to 1.4.4)                  |
+| Variable                                                                                                              | Purpose                                                                                                                   |
+| --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `NODE_VERSION`                                                                                                        | Node.js version for CI (22.x)                                                                                             |
+| `NPM_VERSION`                                                                                                         | npm version for the publish job (11.7.0+, OIDC support)                                                                   |
+| `BUN_VERSION`                                                                                                         | Bun version for CI (defaults to 1.4.4)                                                                                    |
+| `ANTHROPIC_FEDERATION_RULE_ID`, `ANTHROPIC_ORGANIZATION_ID`, `ANTHROPIC_SERVICE_ACCOUNT_ID`, `ANTHROPIC_WORKSPACE_ID` | Workload identity federation for the Evals job, which trades a GitHub OIDC token for a short-lived Anthropic access token |
 
-Only `NODE_VERSION` and `NPM_VERSION` are actually **set** on the repo today
-(`22.23.4` and `11.7.0`). `BUN_VERSION` falls through to its in-file default, which is therefore
+Only `NODE_VERSION`, `NPM_VERSION` (`22.23.4` and `11.7.0`) and the four
+`ANTHROPIC_*` federation IDs are actually **set** on the repo today. `BUN_VERSION` falls through to its in-file default, which is therefore
 load-bearing rather than decorative.
 
 `NODE_VERSION` must stay at or above the floor promptfoo declares in its
