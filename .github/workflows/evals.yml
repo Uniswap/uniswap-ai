@@ -91,6 +91,63 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
 
+      # Eval code runs in the same process as the Anthropic credential. On a
+      # pull request, run the base branch's provider and refuse any eval code
+      # the base branch has not already accepted: another provider, a changed
+      # or new JS/TS/Python file, inline code, or a transform. A change to any
+      # of these takes effect only once it is on the base branch.
+      - name: Pin eval code to the base branch
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          if ! echo "$BASE_REF" | grep -qE '^[A-Za-z0-9._/-]+$'; then
+            echo "::error::Invalid base ref. Only alphanumeric, dot, underscore, slash, and dash allowed"
+            exit 1
+          fi
+          base="origin/${BASE_REF}"
+          if [ -n "$(git diff --name-only "$base" -- evals/scripts/)" ]; then
+            echo "::notice::This PR changes evals/scripts/. CI runs the copy on ${BASE_REF}; the change applies after merge."
+          fi
+          git checkout "$base" -- evals/scripts/
+          git clean -fdq -- evals/scripts/
+          fail=0
+          configs=$(find evals -name '*.yaml' -o -name '*.yml' | grep -v node_modules)
+          for cfg in $configs; do
+            dir=$(dirname "$cfg")
+            while IFS= read -r line; do
+              echo "::error file=$cfg::Only file://../../scripts/anthropic-provider.ts may be a provider: $line"
+              fail=1
+            done < <(grep -nE '^[[:space:]]*(-[[:space:]]*)?(id|provider):[[:space:]]*[^[:space:]#]' "$cfg" \
+              | grep -vE '(id|provider):[[:space:]]*file://(\.\./\.\./)?scripts/anthropic-provider\.ts[[:space:]]*(#.*)?$' || true)
+            while IFS= read -r line; do
+              echo "::error file=$cfg::Transforms and inline code are not allowed in eval configs: $line"
+              fail=1
+            done < <(grep -nE '^[[:space:]]*(-[[:space:]]*)?(transform|transformVars|exec)[[:space:]]*:' "$cfg" || true)
+            while IFS= read -r n; do
+              next=$(sed -n "$((n + 1))p" "$cfg")
+              if ! echo "$next" | grep -qE '^[[:space:]]*value:[[:space:]]*file://'; then
+                echo "::error file=$cfg,line=$n::A javascript or python assertion must load a file on the next line (value: file://...)."
+                fail=1
+              fi
+            done < <(grep -nE '^[[:space:]]*(-[[:space:]]*)?type:[[:space:]]*(javascript|python)' "$cfg" | cut -d: -f1)
+            for ref in $(grep -oE "file://[^[:space:]'\"]+\.(js|cjs|mjs|ts|cts|mts|py|sh)" "$cfg" | sed 's|^file://||' | sort -u); do
+              path=$(realpath -m --relative-to=. "$dir/$ref")
+              if ! git cat-file -e "$base:$path" 2>/dev/null; then
+                echo "::error file=$cfg::$path is not on ${BASE_REF}. New eval code has to land before a suite can run it."
+                fail=1
+              elif ! git diff --quiet "$base" -- "$path"; then
+                echo "::notice file=$cfg::CI runs the ${BASE_REF} copy of $path; this PR's change applies after merge."
+                git checkout "$base" -- "$path"
+              fi
+            done
+          done
+          if grep -rnE '\{[{%][^}%]*\benv\b' evals/ --exclude-dir=node_modules; then
+            echo "::error::Eval templates may not read environment variables."
+            fail=1
+          fi
+          exit "$fail"
+
       - name: Install dependencies
         # --ignore-scripts blocks PR-controlled package.json preinstall/
         # postinstall RCE (Shai-Hulud class). Eval workflow handles secrets
