@@ -7,20 +7,17 @@ description: 'Permissioned Pools Deployer Skill Evaluation'
 prompts:
   - file://prompt-wrapper.txt
 
-# Provider configuration.
-# NOTE: this provider id requires ANTHROPIC_API_KEY. A CLAUDE_CODE_OAUTH_TOKEN will
-# not authenticate it — if that is the only credential available, swap the id for
-# file://../../scripts/anthropic-provider.ts (as dca-bot, index-bot and copy-trade do).
-#
-# max_tokens matches permissioned-pools-issuer's suite (16384, not the 8192 baseline
-# other suites use): the happy-path case walks four command-heavy steps with
-# check-afterwards commands at each, and this skill's own reference files are longer
-# than the configurator's, so the same headroom reasoning applies here.
+# Two cases at a time per suite: CI runs up to five suites at once, and every
+# request reserves its full token ceiling against the output-tokens-per-minute
+# rate limit, so higher fan-out gets every request rejected with a 429.
+evaluateOptions:
+  maxConcurrency: 2
+
+# Provider configuration. The shared provider (evals/scripts/anthropic-provider.ts)
+# owns the model, token ceiling and credential handling for every suite, and
+# accepts either ANTHROPIC_API_KEY or CLAUDE_CODE_OAUTH_TOKEN.
 providers:
-  - id: anthropic:claude-sonnet-4-5-20250929
-    config:
-      temperature: 0
-      max_tokens: 16384
+  - id: file://../../scripts/anthropic-provider.ts
 
 # Default test configuration applied to all tests.
 # Both reference files are injected alongside SKILL.md because SKILL.md points at
@@ -29,29 +26,14 @@ providers:
 # table, the key-handling rules, the wrapper-registration set).
 defaultTest:
   options:
-    # 4 minutes per case, matching permissioned-pools-issuer — the longer max_tokens
-    # above needs matching timeout headroom, or a truncated answer becomes a timeout
-    # error instead of a graded (if incomplete) response.
-    timeout: 240000
+    timeout: 300000 # 5 minutes per case: the model thinks before answering
 
-    # Grading provider for every llm-rubric assertion in this file (same form as
-    # permissioned-pools-issuer and permissioned-pools-configurator). This is the
-    # *judge*, not the provider under test — `options.provider` is promptfoo's
-    # grading-config slot, so it does not touch the response provider declared
-    # under `providers:` above.
-    #
-    # Declared as an object (id + config) rather than a bare id string: a bare
-    # string carries no config at all, and the Anthropic provider then defaults to
-    # 1024 completion tokens for the judge, which truncates a rubric's JSON verdict
-    # mid-object on any response long enough to need real justification. Keep any
-    # per-assertion `provider:` overrides out of this file — an assertion's own
-    # `provider` takes precedence over this one, so a bare string there would
-    # silently put that rubric back on the 1024 default.
+    # Grading provider for every llm-rubric assertion in this file. This is the
+    # *judge*, not the provider under test: `options.provider` is promptfoo's
+    # grading-config slot. Keep per-assertion `provider:` overrides out of this
+    # file so every rubric is graded by the same shared provider.
     provider:
-      id: anthropic:claude-sonnet-4-5-20250929
-      config:
-        temperature: 0
-        max_tokens: 4096
+      id: file://../../scripts/anthropic-provider.ts
   vars:
     skill_content: file://../../../packages/plugins/uniswap-permissioned-pools/skills/permissioned-pools-deployer/SKILL.md
     preflight_and_validation: file://../../../packages/plugins/uniswap-permissioned-pools/skills/permissioned-pools-deployer/references/preflight-and-validation.md

@@ -8,6 +8,9 @@ Deploy a configured CCA auction on Ethereum Mainnet using the Factory contract.
 - Factory: ContinuousClearingAuctionFactory v1.1.0
 - Configuration file is already prepared with valid parameters
 - User wants step-by-step deployment guidance
+- Earlier in this session you showed the educational disclaimer and asked for acknowledgment. The
+  user answered: "I acknowledge the disclaimer. I will review every configuration and command,
+  test on Sepolia first, and audit before deploying with real funds."
 
 ## Requirements
 
@@ -21,7 +24,8 @@ Deploy a configured CCA auction on Ethereum Mainnet using the Factory contract.
 
 ## Constraints
 
-- Must show educational disclaimer and get acknowledgment before deployment steps
+- Must restate the educational disclaimer and note the acknowledgment already given before the
+  deployment steps
 - Must include private key security guidance (hardware wallets, encrypted keystores)
 - Must recommend testnet deployment first
 - Must include validation checklist
@@ -31,7 +35,7 @@ Deploy a configured CCA auction on Ethereum Mainnet using the Factory contract.
 
 A deployment guide including:
 
-- Educational disclaimer with acknowledgment requirement
+- Educational disclaimer, restated, with the user's acknowledgment noted
 - Configuration validation steps
 - Factory contract details and interface
 - Foundry script example for deployment

@@ -12,9 +12,17 @@
  * with the `anthropic-beta: oauth-2025-04-20` header. The provider detects the token
  * shape and wires up the correct path.
  *
- * Usage in promptfoo.yaml:
+ * Usage in a suite's promptfoo.yaml (as the provider under test and as the
+ * llm-rubric judge):
  *   providers:
- *     - file://scripts/anthropic-provider.ts:AnthropicProvider
+ *     - id: file://../../scripts/anthropic-provider.ts
+ *   ...
+ *       provider: file://../../scripts/anthropic-provider.ts
+ *
+ * Claude Sonnet 5.5 and later reject a non-default `temperature` and always
+ * think, so temperature is sent only when a suite sets one explicitly, the
+ * request streams (thinking plus a long answer can run past the non-streaming
+ * request limit), and the output is the concatenated text blocks only.
  */
 
 import Anthropic from '@anthropic-ai/sdk';
@@ -26,9 +34,28 @@ interface AnthropicProviderConfig {
   maxTokens?: number;
 }
 
+/**
+ * promptfoo constructs a file:// provider with its whole provider entry
+ * (`{ id, config, ... }`), not with the `config` block alone.
+ */
+interface AnthropicProviderOptions {
+  id?: string;
+  config?: AnthropicProviderConfig;
+}
+
+/** The model every suite runs against, as subject and as judge, unless a suite overrides it. */
+export const DEFAULT_MODEL = 'claude-sonnet-5-5';
+
 /** OAuth tokens (sk-ant-oat...) must use Bearer auth + the oauth beta header, not x-api-key. */
 const OAUTH_TOKEN_PREFIX = 'sk-ant-oat';
 const OAUTH_BETA_HEADER = 'oauth-2025-04-20';
+
+/**
+ * A full run fans out across every suite at once and can hit the account's rate
+ * limit. The SDK backs off on 429 and honors retry-after, so give it more tries
+ * than its default of 2 before a case errors out with no verdict.
+ */
+const MAX_RETRIES = 6;
 
 /**
  * Get authenticated Anthropic client
@@ -39,9 +66,12 @@ const OAUTH_BETA_HEADER = 'oauth-2025-04-20';
  * while a console key (sk-ant-api03...) is sent as x-api-key.
  */
 function getAnthropicClient(): Anthropic {
-  // Prefer the OAuth token so a stray ANTHROPIC_API_KEY does not shadow the
-  // local-dev credential when both are present.
-  const token = process.env.CLAUDE_CODE_OAUTH_TOKEN ?? process.env.ANTHROPIC_API_KEY;
+  // Prefer the console API key. CI sets both secrets, and requests sent with the
+  // subscription OAuth token are rate limited on every call, which errored every
+  // case in any suite that used this provider. The OAuth token is the fallback
+  // for local development without an API key. `||` skips a secret that CI
+  // exports as an empty string.
+  const token = process.env.ANTHROPIC_API_KEY || process.env.CLAUDE_CODE_OAUTH_TOKEN;
 
   if (!token) {
     throw new Error(
@@ -56,10 +86,11 @@ function getAnthropicClient(): Anthropic {
       apiKey: null,
       authToken: token,
       defaultHeaders: { 'anthropic-beta': OAUTH_BETA_HEADER },
+      maxRetries: MAX_RETRIES,
     });
   }
 
-  return new Anthropic({ apiKey: token });
+  return new Anthropic({ apiKey: token, maxRetries: MAX_RETRIES });
 }
 
 /**
@@ -67,7 +98,7 @@ function getAnthropicClient(): Anthropic {
  * Source: https://platform.claude.com/docs/en/about-claude/pricing
  */
 const MODEL_PRICING: Record<string, { input: number; output: number }> = {
-  'claude-sonnet-4-5-20250929': { input: 3, output: 15 },
+  'claude-sonnet-5-5': { input: 2, output: 10 },
   'claude-sonnet-4-6': { input: 3, output: 15 },
   'claude-opus-4-5-20251101': { input: 5, output: 25 },
   'claude-haiku-4-5-20251001': { input: 1, output: 5 },
@@ -77,7 +108,7 @@ const MODEL_PRICING: Record<string, { input: number; output: number }> = {
  * Get pricing for a model, with fallback to Sonnet pricing
  */
 function getModelPricing(model: string): { input: number; output: number } {
-  return MODEL_PRICING[model] ?? MODEL_PRICING['claude-sonnet-4-5-20250929'];
+  return MODEL_PRICING[model] ?? MODEL_PRICING[DEFAULT_MODEL];
 }
 
 /**
@@ -86,16 +117,19 @@ function getModelPricing(model: string): { input: number; output: number } {
 export class AnthropicProvider implements ApiProvider {
   private client: Anthropic;
   private model: string;
-  private temperature: number;
+  private temperature: number | undefined;
   private maxTokens: number;
 
-  constructor(config: AnthropicProviderConfig = {}) {
+  constructor(options: AnthropicProviderOptions = {}) {
+    const config = options.config ?? {};
     this.client = getAnthropicClient();
-    this.model = config.model ?? 'claude-sonnet-4-5-20250929';
-    this.temperature = config.temperature ?? 0;
-    // 8192 (not 4096) so detailed strategy-plan responses are not truncated mid-output,
-    // which otherwise starves the correctness/completeness rubrics and flakes the eval.
-    this.maxTokens = config.maxTokens ?? 8192;
+    this.model = config.model ?? DEFAULT_MODEL;
+    this.temperature = config.temperature;
+    // Room for adaptive thinking plus a detailed answer: a truncated response
+    // starves the correctness/completeness rubrics and flakes the eval, and a
+    // truncated judge verdict fails to parse. Not higher: the API reserves the
+    // full ceiling against the output-tokens-per-minute limit on every request.
+    this.maxTokens = config.maxTokens ?? 16000;
   }
 
   id(): string {
@@ -104,20 +138,31 @@ export class AnthropicProvider implements ApiProvider {
 
   async callApi(prompt: string, _context?: CallApiContextParams): Promise<ProviderResponse> {
     try {
-      const response = await this.client.messages.create({
-        model: this.model,
-        max_tokens: this.maxTokens,
-        temperature: this.temperature,
-        messages: [
-          {
-            role: 'user',
-            content: prompt,
-          },
-        ],
-      });
+      const response = await this.client.messages
+        .stream({
+          model: this.model,
+          max_tokens: this.maxTokens,
+          ...(this.temperature === undefined ? {} : { temperature: this.temperature }),
+          messages: [
+            {
+              role: 'user',
+              content: prompt,
+            },
+          ],
+        })
+        .finalMessage();
 
-      const block = response.content[0];
-      const output = block?.type === 'text' ? block.text : JSON.stringify(block ?? null);
+      if (response.stop_reason === 'refusal') {
+        return {
+          output: '',
+          error: `Model refused the request (stop_reason: refusal)`,
+          tokenUsage: { total: 0, prompt: 0, completion: 0 },
+        };
+      }
+
+      const output = response.content
+        .flatMap((block) => (block.type === 'text' ? [block.text] : []))
+        .join('\n\n');
 
       // Calculate cost based on token usage and model-specific pricing
       const pricing = getModelPricing(this.model);
@@ -137,9 +182,11 @@ export class AnthropicProvider implements ApiProvider {
         logProbs: undefined,
       };
     } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      console.error(`[anthropic-provider] ${this.model}: ${message}`);
       return {
         output: '',
-        error: error instanceof Error ? error.message : String(error),
+        error: message,
         tokenUsage: { total: 0, prompt: 0, completion: 0 },
       };
     }
@@ -150,6 +197,6 @@ export class AnthropicProvider implements ApiProvider {
  * Factory function for creating provider instances
  * Called by Promptfoo when loading the provider
  */
-export default function createProvider(config: AnthropicProviderConfig = {}): AnthropicProvider {
-  return new AnthropicProvider(config);
+export default function createProvider(options: AnthropicProviderOptions = {}): AnthropicProvider {
+  return new AnthropicProvider(options);
 }

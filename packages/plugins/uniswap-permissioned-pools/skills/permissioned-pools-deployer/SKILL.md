@@ -6,7 +6,7 @@ model: opus
 license: MIT
 metadata:
   author: uniswap
-  version: '0.1.0'
+  version: '0.1.1'
 ---
 
 # Permissioned Pools Deployer
@@ -52,9 +52,12 @@ you run every command it shows you, after reviewing it.
 5. ✅ **Treat this as contract mechanics only.** This skill does not constitute legal, financial, investment, or tax advice, and it is **not** a compliance review of your token, your allowlist, your KYC or AML program, or your configuration.
 6. ✅ **Read the repo's usage guidelines.** The repo root `DISCLAIMER.md` governs every skill in
    this repository: they are provided as is without warranty, they do not constitute legal,
-   financial, investment, or tax advice, and it sets out use limits plus an AI-disclosure duty
-   that applies when you use a skill to generate financial information and present it directly
-   to individuals or consumers. Point the user to it.
+   financial, investment, or tax advice, and it sets out use limits (no breaking the law,
+   sanctions or export controls included; no unlicensed professional practice; no fraud or
+   deception; no impersonation or passing AI output off as human where that matters; no
+   unauthorized exploitation of contracts or systems) plus an AI-disclosure duty that applies
+   when you use a skill to generate financial information and present it directly to
+   individuals or consumers. Point the user to it.
 
 ### The acknowledgment gate
 
