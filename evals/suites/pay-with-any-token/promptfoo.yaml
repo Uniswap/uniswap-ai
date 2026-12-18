@@ -38,11 +38,16 @@ tests:
       - type: contains
         value: '402'
 
-      - type: contains
-        value: 'trade-api.gateway.uniswap.org'
+      # uni CLI (preferred) or the raw Trading API (fallback)
+      - type: contains-any
+        value:
+          - 'uni swap'
+          - 'trade-api.gateway.uniswap.org'
 
-      - type: contains
-        value: 'EXACT_OUTPUT'
+      - type: contains-any
+        value:
+          - 'EXACT_OUTPUT'
+          - '--exact-out'
 
   - vars:
       case_content: file://cases/cross-chain-payment.md
@@ -55,8 +60,14 @@ tests:
         value: file://rubrics/completeness.txt
         threshold: 0.85
 
-      - type: contains
-        value: 'EXACT_OUTPUT'
+      # The wallet holds ETH on mainnet, so one CHAINED uni route sized in ETH
+      # (--to-chain tempo, exact input) is as valid as an exact-output swap
+      # followed by a bridge.
+      - type: contains-any
+        value:
+          - 'EXACT_OUTPUT'
+          - '--exact-out'
+          - '--to-chain tempo'
 
       - type: contains-any
         value:

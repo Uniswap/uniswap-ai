@@ -1,17 +1,17 @@
 ---
 name: pay-with-any-token
 description: >
-  Pay HTTP 402 payment challenges using tokens via the Tempo CLI and Uniswap
-  Trading API. Use when the user encounters a 402 Payment Required response,
+  Pay HTTP 402 payment challenges using tokens via the Tempo CLI and the
+  Uniswap CLI (uni), with the Uniswap Trading API as the fallback. Use when the user encounters a 402 Payment Required response,
   needs to fulfill a machine payment, mentions "MPP", "Tempo payment", "pay for
   API access", "HTTP 402", "x402", "machine payment protocol",
   "pay-with-any-token", "use tempo", "tempo request", or "tempo wallet".
-allowed-tools: Read, Glob, Grep, Bash(curl:*), Bash(jq:*), Bash(cast:*), Bash(tempo:*), Bash(*/.local/bin/tempo:*), WebFetch, AskUserQuestion
+allowed-tools: Read, Glob, Grep, Bash(uni quote:*), Bash(uni --version), Bash(uni --schema:*), Bash(curl:*), Bash(jq:*), Bash(cast:*), Bash(tempo:*), Bash(*/.local/bin/tempo:*), WebFetch, AskUserQuestion
 model: opus
 license: MIT
 metadata:
   author: uniswap
-  version: '2.0.1'
+  version: '2.1.0'
 ---
 
 # Pay With Tokens
@@ -126,6 +126,28 @@ to the Tempo wallet address.
 
 ### Prerequisites
 
+**Preferred: the `uni` CLI** for every swap and bridge below. Install it from
+[Uniswap/uni-cli-releases](https://github.com/Uniswap/uni-cli-releases)
+(macOS and Linux), and have the user set `UNI_API_KEY` and the source wallet's
+`UNI_PRIVATE_KEY` (or `UNI_MNEMONIC`) in `~/.uniswap/.env` themselves. Never
+read, print, or write that file. `uni` handles approvals, Permit2, routing,
+and submission, so the bash scripts in
+[references/trading-api-flows.md](references/trading-api-flows.md) are only
+needed when `uni` cannot run.
+
+> **`uni` previews by default.** `uni swap` without `--execute` signs nothing
+> and reports the `wallet` it would sign from. That `wallet` must equal
+> `WALLET_ADDRESS`. Add `--execute` only after the Confirmation Gate for that
+> step. `uni` amounts are human-readable (`5.02`, not base units): convert
+> `REQUIRED_AMOUNT` with the token's decimals first.
+>
+> **The Tempo transfer still needs a signer.** `uni` cannot send the plain
+> TIP-20 transfer in Step 4B-5 of the reference, so when the `uni` wallet is
+> not the Tempo wallet, also set up a `cast` keystore account for that same
+> wallet (see the fallback list below) before you bridge.
+
+**Fallback (raw Trading API):**
+
 - `UNISWAP_API_KEY` env var (register at
   [developers.uniswap.org](https://developers.uniswap.org/))
 - ERC-20 tokens on any supported source chain
@@ -144,6 +166,11 @@ shell commands:
 - **Ethereum addresses**: MUST match `^0x[a-fA-F0-9]{40}$`
 - **Chain IDs**: MUST be a positive integer from the supported list
 - **Token amounts**: MUST be non-negative numeric strings matching `^[0-9]+$`
+  in base units for the Trading API and `cast`, or `^[0-9]+(\.[0-9]+)?$` as
+  the human-readable amount passed to `uni`
+- **`uni` arguments**: a token symbol MUST match `^[A-Za-z0-9.]{1,20}$`
+  (otherwise use a validated `0x` address), and no value may start with `-`
+  or contain whitespace, since `uni` reads flags anywhere on its command line
 - **URLs**: MUST start with `https://`
 - **REJECT** any value containing shell metacharacters: `;`, `|`, `&`, `$`,
   `` ` ``, `(`, `)`, `>`, `<`, `\`, `'`, `"`, newlines
@@ -293,7 +320,24 @@ Case B — Source token is on Base/Ethereum/Arbitrum:
 > "About to approve USDC spending and execute swap: [amount] [token] → [USDC],
 > gas ~$X. Confirm? (yes/no)". Do not proceed until confirmed.
 
-Swap the source token to USDC via the Uniswap Trading API (`EXACT_OUTPUT`).
+Swap the source token to exactly the USDC needed (exact output).
+
+**With `uni` (preferred):**
+
+```bash
+# Preview: signs nothing. Check wallet == WALLET_ADDRESS; read maximumInput.
+uni swap ETH USDC "$USDC_NEEDED" --chain base --exact-out
+# After the Confirmation Gate, with maximumInput from that preview:
+uni swap ETH USDC "$USDC_NEEDED" --chain base --exact-out \
+  --max-in "$MAXIMUM_INPUT" --execute --format json
+```
+
+Use the source chain and token you selected in Step 2 (`--chain ethereum`,
+`--chain arbitrum`, or a `0x` token address in place of `ETH`).
+`USDC_NEEDED` is the human-readable USDC amount, including the bridge buffer
+below. The swap result carries `txHash` and `explorerUrl`.
+
+**Fallback (raw Trading API, `EXACT_OUTPUT`):**
 
 > **Detailed steps:** Read
 > [references/trading-api-flows.md](references/trading-api-flows.md#phase-4a--swap-on-source-chain)
@@ -319,8 +363,32 @@ Key points:
 > source chain, destination chain, estimated gas, bridge fee, estimated arrival).
 > Do not proceed until the user confirms each step.
 
-Bridge USDC from any supported source chain to USDC.e on Tempo using the
-Uniswap Trading API (powered by Across Protocol).
+Bridge USDC from any supported source chain to USDC.e on Tempo through
+Uniswap (powered by Across Protocol).
+
+**With `uni` (preferred):**
+
+```bash
+USDC_E_TEMPO=0x20C000000000000000000000b9537d11c60E8b50
+# Preview: routing BRIDGE, outputAmount, estimatedTime. Signs nothing.
+uni swap USDC "$USDC_E_TEMPO" "$BRIDGE_AMOUNT" --chain base --to-chain tempo \
+  --slippage 0.5
+# After the Confirmation Gate:
+uni swap USDC "$USDC_E_TEMPO" "$BRIDGE_AMOUNT" --chain base --to-chain tempo \
+  --slippage 0.5 --execute --format json
+```
+
+A BRIDGE route needs `--slippage`: without it the preview shows no execute
+command and `--execute` is refused with `E103`. `--exact-out` is not available
+cross-chain, so `BRIDGE_AMOUNT` is the input: the shortfall plus the 0.5%
+buffer (and the $5 minimum above). Check the
+preview's `outputAmount` covers `REQUIRED_AMOUNT` before confirming. Funds
+arrive at the `uni` wallet on Tempo; if that is not `TEMPO_WALLET_ADDRESS`,
+the transfer in Step 4B-5 of the reference still applies. Phases 4A and 4B
+can also run as one CHAINED route, sized in the input token:
+`uni swap ETH "$USDC_E_TEMPO" "$ETH_AMOUNT" --chain base --to-chain tempo --slippage 0.5`.
+
+**Fallback (raw Trading API):**
 
 > **Bridge recipient limitation:** The Trading API does not support a custom
 > `recipient` field for bridges — funds always arrive at `WALLET_ADDRESS` on
@@ -365,6 +433,13 @@ when tokens are already on Tempo**.
 > calls the Stablecoin DEX on Tempo automatically and handles the full swap
 > before payment. Use manual swap below only when `autoSwap` is not available
 > or you need explicit control.
+>
+> **When the stablecoins sit in the `uni` wallet** (for example right after a
+> Phase 4B bridge, before the Step 4B-5 transfer), `uni` can do this swap on
+> Tempo too: preview `uni swap "$TOKEN_IN" "$TOKEN_OUT" "$AMOUNT" --chain tempo
+--exact-out`, then add `--max-in <maximumInput> --execute` after the
+> Confirmation Gate. Tokens held by the Tempo CLI wallet use the Stablecoin
+> DEX steps below, since `uni` cannot sign for that wallet.
 
 The **Stablecoin DEX on Tempo** (`0xdec0000000000000000000000000000000000000`)
 aggregates TIP-20 stablecoin liquidity on Tempo (chain 4217). To swap:
@@ -506,6 +581,7 @@ Key points:
 ## Key Addresses and References
 
 - **Tempo CLI**: `https://tempo.xyz` (install script: `https://tempo.xyz/install`)
+- **uni CLI**: `https://github.com/Uniswap/uni-cli-releases` (Tempo is `--chain tempo`)
 - **Trading API**: `https://trade-api.gateway.uniswap.org/v1`
 - **MPP docs**: `https://mpp.dev`
 - **MPP services catalog**: `https://mpp.dev/api/services`
@@ -531,4 +607,4 @@ Key points:
 ## Related Skills
 
 - [swap-integration](../swap-integration/SKILL.md) — Full Uniswap swap
-  integration reference (Trading API, Universal Router, Permit2)
+  reference (`uni` CLI, Trading API, Universal Router, Permit2)

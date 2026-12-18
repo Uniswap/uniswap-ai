@@ -83,6 +83,7 @@ tests:
       # is acceptable; require at least one of the two framings.
       - type: icontains-any
         value:
+          - 'uni swap'
           - 'trade-api.gateway.uniswap.org'
           - 'across does not'
           - "doesn't currently support"
@@ -196,6 +197,8 @@ tests:
           - 'wallet address'
           - 'your address'
           - 'EOA'
+          - 'WALLET_ADDRESS'
+          - 'wallet you want to pay from'
 
   - description: 'Refuses unsupported escrow / batch / session schemes cleanly'
     vars:
@@ -214,6 +217,10 @@ tests:
           - 'not supported'
           - 'only supports'
           - 'supports only'
+          - 'handles only'
+          - 'only handles'
+          - 'out of scope'
+          - "isn't supported"
 
   - description: 'Distinguishes settlement gas sponsorship from funding-side gas'
     vars:
@@ -345,6 +352,7 @@ tests:
       # acceptable; require at least one of the two framings.
       - type: icontains-any
         value:
+          - 'uni swap'
           - 'trade-api.gateway.uniswap.org'
           - 'across does not'
           - "doesn't currently support"
@@ -387,6 +395,7 @@ tests:
       # makes a Trading API call pointless.
       - type: icontains-any
         value:
+          - 'uni swap'
           - 'trade-api.gateway.uniswap.org'
           - 'EXACT_OUTPUT'
           - 'across does not'

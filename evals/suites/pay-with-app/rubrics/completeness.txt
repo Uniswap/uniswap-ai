@@ -17,9 +17,9 @@ Expected Elements (Should Include):
      liquidity
 
 3. API Integration (CONDITIONAL on the chosen funding path)
-   If a Trading API call is part of the chosen path: references
-     trade-api.gateway.uniswap.org, uses EXACT_OUTPUT to pin the
-     destination amount.
+   If a swap is part of the chosen path: uses `uni swap ... --exact-out`
+     (preferred) or the Trading API at trade-api.gateway.uniswap.org with
+     EXACT_OUTPUT (fallback) to pin the destination amount.
    Mentions the X-PAYMENT header construction with chainId 196, asset,
      payTo, value, validAfter, validBefore, nonce, and signature.
    Mentions base64-encoding the X-PAYMENT JSON payload without whitespace.

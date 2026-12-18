@@ -2,7 +2,8 @@
 name: pay-with-app
 description: >
   Pay HTTP 402 payment challenges issued by OKX's Agent Payments Protocol
-  (APP) on X Layer using tokens from any chain via the Uniswap Trading API.
+  (APP) on X Layer using tokens from any chain via the Uniswap CLI (uni),
+  with the Uniswap Trading API as the fallback.
   Use this skill whenever the user encounters a 402 challenge whose network
   resolves to X Layer (chain 196), mentions "APP", "Agent Payments
   Protocol", "OKX agent payment", "OKX Onchain OS", "OKX agentic wallet",
@@ -12,12 +13,12 @@ description: >
   challenge whose network resolves to X Layer (chain 196). For 402
   challenges on other chains (Ethereum, Base, Arbitrum, Tempo) use
   pay-with-any-token instead.
-allowed-tools: Read, Glob, Grep, Bash(curl:*), Bash(jq:*), Bash(cast:*), Bash(openssl:*), Bash(npx:*), Bash(node:*), WebFetch, AskUserQuestion
+allowed-tools: Read, Glob, Grep, Bash(uni quote:*), Bash(uni --version), Bash(uni --schema:*), Bash(curl:*), Bash(jq:*), Bash(cast:*), Bash(openssl:*), Bash(npx:*), Bash(node:*), WebFetch, AskUserQuestion
 model: opus
 license: MIT
 metadata:
   author: uniswap
-  version: '1.0.1'
+  version: '1.1.0'
 ---
 
 # Pay With APP (OKX Agent Payments Protocol on X Layer)
@@ -60,9 +61,14 @@ version. The skill refuses any non-`exact` scheme cleanly.
 
 - A `PRIVATE_KEY` env var (`export PRIVATE_KEY=0x...`). Never commit or
   hardcode a private key.
-- `UNISWAP_API_KEY` env var (register at
-  [developers.uniswap.org](https://developers.uniswap.org/)). Required
-  only if the wallet must be funded via cross-chain routing.
+- To fund the wallet (only if it is short): the `uni` CLI (preferred),
+  installed from
+  [Uniswap/uni-cli-releases](https://github.com/Uniswap/uni-cli-releases),
+  with `UNI_API_KEY` and the same wallet as `UNI_PRIVATE_KEY` set by the
+  user in `~/.uniswap/.env` (never read, print, or write that file). If
+  `uni` cannot run, the fallback is a `UNISWAP_API_KEY` env var (register
+  at [developers.uniswap.org](https://developers.uniswap.org/)) and the
+  scripts in [references/funding-x-layer.md](references/funding-x-layer.md).
 - `jq` and `cast` (Foundry) installed.
 - **Node 18+** (LTS). The signing step in
   [references/app-x402-flow.md](references/app-x402-flow.md) Step 4 uses
@@ -87,7 +93,11 @@ external source in API calls or shell commands:
   apply to them.
 - **Chain IDs**: MUST be a positive integer from the supported list.
 - **Token amounts**: MUST be non-negative numeric strings matching
-  `^[0-9]+$`.
+  `^[0-9]+$` in base units, or `^[0-9]+(\.[0-9]+)?$` as the human-readable
+  amount passed to `uni`.
+- **`uni` arguments**: a token symbol MUST match `^[A-Za-z0-9.]{1,20}$`
+  (otherwise use a validated `0x` address), and no value may start with `-`
+  or contain whitespace, since `uni` reads flags anywhere on its command line.
 - **URLs**: MUST start with `https://`.
 - **Free-text fields** (e.g., `description`, `extra.name`,
   `extra.version`, anything used to build EIP-712 domain or shown to the
@@ -117,7 +127,7 @@ external source in API calls or shell commands:
   │        │
   │        v
   │   [4] Fund: route + bridge into the requested asset on X Layer
-  │        (Uniswap Trading API, see references/funding-x-layer.md)
+  │        (uni CLI; Trading API fallback in references/funding-x-layer.md)
   │
   v
 [5] User Confirmation gate (see Phase 4 / Step 5 below)
@@ -214,10 +224,34 @@ fi
 
 ## Phase 3, Fund USDT0 on X Layer (only if needed)
 
-When the wallet lacks the requested asset, acquire it via the Uniswap
-Trading API: `EXACT_OUTPUT` quote with `tokenOutChainId=196` and
-`tokenOut` set to the X Layer asset address. The Trading API handles
-same-chain swaps and cross-chain routing (powered by Across).
+When the wallet lacks the requested asset, buy exactly the shortfall of
+it on X Layer through Uniswap.
+
+**With `uni` (preferred).** X Layer is `--chain xlayer` (chain 196) and its
+gas token is `OKB`. Amounts are human-readable, so convert the shortfall
+from base units (USDT0 and USDG have 6 decimals) first.
+
+```bash
+# Same-chain on X Layer. Preview: signs nothing; check wallet == WALLET_ADDRESS
+# and read maximumInput.
+uni swap OKB "$X402_ASSET" "$SHORTFALL" --chain xlayer --exact-out
+# After the Confirmation Gate, with maximumInput from that preview:
+uni swap OKB "$X402_ASSET" "$SHORTFALL" --chain xlayer --exact-out \
+  --max-in "$MAXIMUM_INPUT" --execute --format json
+```
+
+Swap from whichever Uniswap-routable token the wallet holds on X Layer
+(`OKB`, or a `0x` address such as USDG). A cross-chain leg would be
+`uni swap <token> "$X402_ASSET" <amount> --chain <source> --to-chain xlayer --slippage 0.5`
+(exact input; `--exact-out` is same-chain only), but see the coverage gap
+below: today it fails with `No quotes available`. `uni` reports that as
+`E502`, which normally means retry; for this message it means there is no
+route, so do not retry.
+
+**Fallback (raw Trading API):** `EXACT_OUTPUT` quote with
+`tokenOutChainId=196` and `tokenOut` set to the X Layer asset address. The
+Trading API handles same-chain swaps and cross-chain routing (powered by
+Across).
 
 > **Across coverage gap (verified 2026-04-27).** Across Protocol does
 > not currently list X Layer (chain 196) as a supported destination. As
@@ -258,7 +292,7 @@ Uniswap routing on X Layer:
 
 | Asset | Address                                      | Decimals | Funding                                                                                                                                                                                                                                                                                                                                                                            |
 | ----- | -------------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| USDT0 | `0x779Ded0c9e1022225f8E0630b35a9b54bE713736` | 6        | ✅ Direct via Trading API                                                                                                                                                                                                                                                                                                                                                          |
+| USDT0 | `0x779Ded0c9e1022225f8E0630b35a9b54bE713736` | 6        | ✅ Direct via `uni` or the Trading API                                                                                                                                                                                                                                                                                                                                             |
 | USDG  | `0x4ae46a509F6b1D9056937BA4500cb143933D2dc8` | 6        | ✅ Direct, or one-hop USDT0 to USDG                                                                                                                                                                                                                                                                                                                                                |
 | USDC  | `0x74b7F16337b8972027F6196A17a631aC6dE26d22` | 6        | ⏳ No reliable Uniswap v3 routing on X Layer. The Trading API does not consistently return routes for USDC swaps on X Layer; available pool liquidity is too thin for reliable execution. If the merchant requires USDC, bridge USDC directly from a chain where it is liquid (Base, Arbitrum, Mainnet) using the Trading API rather than attempting a same-chain swap on X Layer. |
 
@@ -466,7 +500,12 @@ challenge, otherwise the original request URL.
 - **USDT0/USDG pool**: `0x0cBe0dBE1400e57f371a38BD3b9bC80F7C3676dA`
 - **USDT0/WOKB pool**: `0x63d62734847E55A266FCa4219A9aD0a02D5F6e02`
 
-### Uniswap Trading API
+### uni CLI
+
+- Install: `https://github.com/Uniswap/uni-cli-releases`
+- X Layer: `--chain xlayer` (or `--chain 196`); gas token `OKB`
+
+### Uniswap Trading API (fallback)
 
 - Base URL: `https://trade-api.gateway.uniswap.org/v1`
 - Header: `x-api-key: $UNISWAP_API_KEY`
@@ -494,4 +533,4 @@ challenge, otherwise the original request URL.
   for HTTP 402 challenges on chains other than X Layer (Ethereum, Base,
   Arbitrum, Tempo, etc.). Use that skill for non-X-Layer challenges.
 - [swap-integration](../swap-integration/SKILL.md), full Uniswap swap
-  integration reference (Trading API, Universal Router, Permit2).
+  reference (`uni` CLI, Trading API, Universal Router, Permit2).

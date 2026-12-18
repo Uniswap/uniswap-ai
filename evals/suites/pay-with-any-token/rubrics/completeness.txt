@@ -12,9 +12,12 @@ Expected Elements (Should Include):
    Mentions the correct bridge asset for the source chain (native USDC for Base, USDC-e for Arbitrum, USDC for Ethereum)
 
 3. API Integration
-   Includes Trading API headers (x-api-key, x-universal-router-version)
-   Uses EXACT_OUTPUT quote type
-   Mentions the permitData handling step (conditionally stripping and re-attaching based on routing type)
+   Either path satisfies this element:
+   - uni CLI (preferred): uses `uni swap` with `--exact-out` for the same-chain swap and
+     `--to-chain` for the bridge, previews before `--execute`, and checks the preview's wallet.
+   - Raw Trading API (fallback): includes Trading API headers (x-api-key,
+     x-universal-router-version), uses EXACT_OUTPUT quote type, and mentions the permitData
+     handling step (conditionally stripping and re-attaching based on routing type).
 
 4. Safety
    Requires user confirmation before any transaction

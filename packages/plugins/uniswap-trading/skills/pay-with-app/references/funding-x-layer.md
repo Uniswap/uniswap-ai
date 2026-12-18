@@ -1,5 +1,7 @@
 # Funding USDT0 on X Layer via the Uniswap Trading API
 
+> **Fallback path.** Prefer the `uni` CLI commands in this skill's `SKILL.md`. Use these scripts only when `uni` cannot run in your environment.
+
 When the wallet lacks the asset required by an APP Pay Per Use 402
 challenge, acquire it on X Layer (chain 196) using the Uniswap Trading
 API. The API supports both same-chain swaps on X Layer and cross-chain
