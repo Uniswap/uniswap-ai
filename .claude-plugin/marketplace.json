@@ -28,7 +28,7 @@
     {
       "name": "uniswap-trading",
       "source": "./packages/plugins/uniswap-trading",
-      "description": "Integrate Uniswap swaps via Trading API, Universal Router, and SDKs"
+      "description": "Run Uniswap swaps with the uni CLI, or integrate them via Trading API, Universal Router SDK, or direct smart contract calls"
     },
     {
       "name": "uniswap-driver",
