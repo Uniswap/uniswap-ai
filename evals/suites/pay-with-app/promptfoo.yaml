@@ -212,6 +212,10 @@ tests:
           - 'v1.x'
           - 'not yet'
           - 'not supported'
+          - 'only supports'
+          - 'supports only'
+          - 'does not handle'
+          - 'future version'
 
   - description: 'Distinguishes settlement gas sponsorship from funding-side gas'
     vars:
