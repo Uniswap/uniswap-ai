@@ -125,7 +125,7 @@ evals/
 ├── promptfoo.yaml          # Root config with default providers
 ├── rubrics/                # Shared evaluation rubrics (.txt files; currently empty)
 ├── scripts/
-│   └── anthropic-provider.ts  # Custom provider for OAuth support
+│   └── anthropic-provider.ts  # Custom provider (federation, API key, OAuth)
 ├── suites/                 # Per-skill eval suites
 │   └── <skill-name>/
 │       ├── promptfoo.yaml  # Suite-specific config
@@ -147,10 +147,12 @@ nx run evals:setup
 Or set environment variables directly:
 
 ```bash
-export ANTHROPIC_API_KEY=sk-ant-...       # CI, production
+export ANTHROPIC_API_KEY=sk-ant-...       # Local development
 # OR
 export CLAUDE_CODE_OAUTH_TOKEN=<token>    # Local development
 ```
+
+CI authenticates with workload identity federation instead: the Evals job has `id-token: write`, and the provider trades a GitHub OIDC token for a short-lived Anthropic access token using the `ANTHROPIC_FEDERATION_RULE_ID`, `ANTHROPIC_ORGANIZATION_ID`, `ANTHROPIC_SERVICE_ACCOUNT_ID` and `ANTHROPIC_WORKSPACE_ID` repo variables.
 
 ### Running Evals
 
