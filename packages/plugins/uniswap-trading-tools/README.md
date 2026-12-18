@@ -24,7 +24,7 @@ Watch a target wallet and mirror its trades, bounded by guardrails (chain filter
 
 ## Execution
 
-All execution uses the Uniswap Trading API path of `swap-integration`. Operators choose an execution mode: `confirm` (default, approve every transaction) or `autonomous` (within spend caps, an allowlist, a dry-run, and a kill switch). See `references/execution-model.md`.
+All execution runs through the `uni` CLI, as `swap-integration` describes, with its raw Trading API path as the fallback. Operators choose an execution mode: `confirm` (default, approve every `uni swap` preview before `--execute`) or `autonomous` (within spend caps, an allowlist, a dry-run, and a kill switch). See `references/execution-model.md`.
 
 ## Target-chain templates
 

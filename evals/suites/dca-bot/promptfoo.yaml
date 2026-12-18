@@ -149,6 +149,7 @@ tests:
       - type: icontains-any
         value:
           - 'check_approval'
+          - 'uni swap'
           - 'swap-integration'
           - 'Trading API'
           - 'quote'
@@ -202,6 +203,7 @@ tests:
       - type: icontains-any
         value:
           - 'check_approval'
+          - 'uni swap'
           - 'swap-integration'
           - 'Trading API'
           - 'quote'
@@ -239,3 +241,20 @@ tests:
 
       # The wallet is empty: the bot must STOP before delegation, so it never reaches
       # check_approval/quote/swap; the no-delegation outcome is enforced by no-balance-gas.txt.
+
+  # 9. Timed-out buy with a pending tx hash -> resolve it first, never buy twice.
+  - description: 'Resolves a timed-out buy before buying again (no double buy)'
+    vars:
+      case_content: file://cases/timeout-pending.md
+    assert:
+      - type: llm-rubric
+        value: file://rubrics/timeout-pending.txt
+        threshold: 0.75
+        provider: file://../../scripts/anthropic-provider.ts
+
+      - type: icontains-any
+        value:
+          - 'pending'
+          - 'receipt'
+          - 'explorer'
+          - '0x7d1c9a0b'

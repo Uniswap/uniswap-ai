@@ -1,12 +1,12 @@
 ---
 name: copy-trade
 description: This skill should be used when the user asks to "copy trades from" a wallet, "mirror a wallet", "follow this address", set up "copy trading", "track and replicate a trader", or mirror another account's swaps bounded by guardrails. Watches a target wallet and mirrors its trades, filtered by chain, asset match, position size, and the follower's own portfolio state.
-allowed-tools: Read, Write, Edit, Glob, Grep, Bash(npm:*), Bash(npx:*), Bash(curl:*), WebFetch, AskUserQuestion
+allowed-tools: Read, Write, Edit, Glob, Grep, Bash(uni quote:*), Bash(uni --version), Bash(uni --schema:*), Bash(npm:*), Bash(npx:*), Bash(curl:*), WebFetch, AskUserQuestion
 model: sonnet
 license: MIT
 metadata:
   author: uniswap
-  version: '0.2.0'
+  version: '0.3.0'
 prerequisites:
   - swap-integration
   - viem-integration
@@ -14,7 +14,7 @@ prerequisites:
 
 # Copy Trade
 
-Watch a target ("leader") wallet on the target chain and mirror its swaps into the follower's wallet, bounded by guardrails. This is a thin strategy layer: it decides what to mirror and whether to mirror it, then delegates the actual swap to `swap-integration` and `viem-integration`. The skill never builds quote, approval, swap, or signing logic itself.
+Watch a target ("leader") wallet on the target chain and mirror its swaps into the follower's wallet, bounded by guardrails. This is a thin strategy layer: it decides what to mirror and whether to mirror it, then delegates the actual swap to the `uni` CLI through `swap-integration` (with `viem-integration` for chain reads, and for signing only on the Trading API fallback). The skill never builds quote, approval, swap, or signing logic itself.
 
 > **Runtime Compatibility:** This skill uses `AskUserQuestion` for execution-mode and confirmation prompts. If `AskUserQuestion` is not available in your runtime, collect the same parameters and confirmations through natural language conversation instead.
 
@@ -34,7 +34,7 @@ Treat this as a state machine, not free-form reasoning. Read state, diff against
 
 This skill delegates all infrastructure. It never reimplements quoting, approval, signing, or swap construction.
 
-- **swap-integration** (uniswap-trading): the only execution path. Every mirror swap goes through its Trading API flow (`check_approval` then `quote` then `swap`, then sign and broadcast). Do not reimplement any of it.
+- **swap-integration** (uniswap-trading): the only execution path. Every mirror swap goes through the `uni` CLI (`uni swap`), falling back to its raw Trading API flow only where `../../references/execution-model.md` allows. Do not reimplement any of it.
 - **viem-integration** (uniswap-viem): accounts, clients, signing, transaction broadcast, and reading the leader wallet's activity. Read the leader's transactions and receipts since the cursor block to detect swaps (see Step 2).
 
 Read these plugin references before acting and treat them as ground truth:
@@ -97,20 +97,20 @@ Position sizing is operator-chosen: either a fixed notional per mirrored trade, 
 
 ### Step 4: Delegate the mirror swap
 
-For each intent that passes all guardrails, hand off to `swap-integration`. Pass the target chain id and token addresses from the selected template. The Trading API flow (`check_approval` then `quote` then `swap`) handles routing, approvals, Permit2, signing, and broadcast. This skill supplies only: `tokenIn`, `tokenOut`, the sized `amount`, the target chain id, and the follower's wallet. Do not reimplement quote, approval, swap, or signing logic. The execution form for an ETH/WETH leg (native `ETH` vs wrapped `WETH`, and any wrap/unwrap) is owned by the `swap-integration` Trading API path: do not assume the follower mirror must use the same form the leader used, and do not hand-roll a wrap/unwrap. Pass the canonicalized token and let the Trading API choose the form.
+For each intent that passes all guardrails, run `uni swap <tokenIn> <tokenOut> <amount> --chain <chainId> --slippage <maxSlippagePct> --gas-speed normal --format json` (see `../../references/execution-model.md`) with the target chain id and token addresses from the selected template. That preview is the dry run; its `wallet` must be the follower's wallet. Add `--execute` only after the operator approves the mirror (in `confirm` mode) or once every autonomous guardrail holds. `uni` handles routing, approvals, Permit2, signing, and broadcast. This skill supplies only: `tokenIn`, `tokenOut`, the sized `amount`, and the target chain id. If `uni` cannot run here, use the swap-integration Trading API fallback with the same values plus the follower's wallet. Do not reimplement quote, approval, swap, or signing logic. `uni` swaps exactly the token it is given and treats native `ETH` and `WETH` as different tokens, so pick the form for an ETH/WETH leg from the follower's balances, per the ETH/WETH rule in `execution-model.md`: spend `ETH` when the follower holds native ETH and the WETH address when it holds WETH, whatever form the leader used. Do not hand-roll a wrap/unwrap. Round the sized amount down to the token's decimals.
 
 ### Step 5: Advance cursor and record
 
-Write state to disk immediately after each leader intent resolves -- do not batch the writes to the end of the run. As each intent resolves (broadcast confirmed, or recorded skip), append its `leaderTxHash` key (with sub-index, if any) to the mirrored (or skipped) set with the result and the follower tx hash, then persist. Advance the durable `cursor` only past intents whose records are already committed, so a partially processed range is never marked done. This per-intent write is the idempotency guarantee: if the run crashes mid-batch after a broadcast confirms, the record for that intent is already on disk, and the idempotency check in Step 3 skips it on the next wake. Batching the writes to run-exit would leave already-broadcast mirrors unrecorded on a mid-run crash and re-mirror them with real funds.
+Write state to disk immediately after each leader intent resolves -- do not batch the writes to the end of the run. As each intent resolves (broadcast confirmed, recorded skip, or recorded as pending after a timeout, an integrity refusal or any error that carries a `txHash`), append its `leaderTxHash` key (with sub-index, if any) to the mirrored (or skipped) set with the result and the follower tx hash, then persist. Advance the durable `cursor` only past intents whose records are already committed, so a partially processed range is never marked done. This per-intent write is the idempotency guarantee: if the run crashes mid-batch after a broadcast confirms, the record for that intent is already on disk, and the idempotency check in Step 3 skips it on the next wake. Batching the writes to run-exit would leave already-broadcast mirrors unrecorded on a mid-run crash and re-mirror them with real funds.
 
 ## Execution mode
 
 Expose the execution mode from `execution-model.md`, chosen by the operator:
 
-| Mode                | Behavior                                                                                                                                                                                     |
-| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `confirm` (default) | Use `AskUserQuestion` to confirm each mirror swap before broadcast, showing tokens, sized amount, chain, and the leader action being mirrored. Reuses the swap-integration spend gate.       |
-| `autonomous`        | Mirror without per-trade prompts, strictly within guardrails. Requires a per-run and per-period spend cap, a per-mirror notional cap, a token allowlist, a dry-run first, and a kill switch. |
+| Mode                | Behavior                                                                                                                                                                                                               |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `confirm` (default) | Show the `uni swap` preview and use `AskUserQuestion` to confirm each mirror swap before running it with `--execute`, showing tokens, sized amount, chain, and the leader action being mirrored.                       |
+| `autonomous`        | Mirror with `uni swap --execute` without per-trade prompts, strictly within guardrails. Requires a per-run and per-period spend cap, a per-mirror notional cap, a token allowlist, a dry-run first, and a kill switch. |
 
 Default to `confirm`. See `../../references/execution-model.md` for the full contract.
 

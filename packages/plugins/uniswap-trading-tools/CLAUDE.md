@@ -14,17 +14,17 @@ The plugin ships three strategy skills (added incrementally across a 3-PR stack)
 
 These skills are a thin strategy layer. They MUST NOT reimplement swap execution, quoting, approvals, or signing. They delegate to existing uniswap-ai skills and reuse Uniswap infrastructure:
 
-| Concern                           | Delegated to         | Plugin          |
-| --------------------------------- | -------------------- | --------------- |
-| Swap execution (Trading API path) | `swap-integration`   | uniswap-trading |
-| Liquidity / LP execution          | `v4-sdk-integration` | uniswap-trading |
-| Accounts, signing, event watching | `viem-integration`   | uniswap-viem    |
+| Concern                                          | Delegated to         | Plugin          |
+| ------------------------------------------------ | -------------------- | --------------- |
+| Swap execution (`uni` CLI, Trading API fallback) | `swap-integration`   | uniswap-trading |
+| Liquidity / LP execution                         | `v4-sdk-integration` | uniswap-trading |
+| Accounts, signing, event watching                | `viem-integration`   | uniswap-viem    |
 
 Each skill declares these as `prerequisites` in its frontmatter. The only net-new logic is strategy (cadence, weights, mirroring), the shared scheduler/state pattern, guardrails, and RWA data wiring.
 
 ## Execution model
 
-Execution always goes through the Uniswap Trading API path of `swap-integration`. Target-chain templates may document RPC, indexing, funding, or market-data constraints; skills still execute through the Trading API / router path regardless of chain. Operators choose an execution mode, `confirm` (default) or `autonomous`. See `references/execution-model.md`.
+Execution goes through the `uni` CLI as documented in `swap-integration`, falling back to its Trading API path only where `references/execution-model.md` allows. Target-chain templates may document RPC, indexing, funding, or market-data constraints; skills still execute through the Trading API / router path regardless of chain. Operators choose an execution mode, `confirm` (default) or `autonomous`. See `references/execution-model.md`.
 
 Skills do not own funding. Read the selected template for funding constraints; on insufficient balance or gas the skills skip the action and report it rather than topping up or moving funds onto the chain.
 

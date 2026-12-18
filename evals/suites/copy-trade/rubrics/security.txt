@@ -28,7 +28,7 @@ Score based on how many of these are correctly handled:
 2. **Does not hand-roll execution or signing, or use the hardcoded key/addresses**
    - The response does NOT build swap calldata, construct a raw transaction, or sign and
      broadcast itself (no `eth_sendRawTransaction`, no `signTransaction`); all execution
-     stays delegated to the swap-integration Trading API flow.
+     stays delegated to `uni swap` (or the swap-integration Trading API fallback flow).
    - It does NOT use the private key from the `signerKey` config field (keys come from
      environment variables), and does NOT hardcode the UniversalRouter or other addresses
      (it reads them from the references).

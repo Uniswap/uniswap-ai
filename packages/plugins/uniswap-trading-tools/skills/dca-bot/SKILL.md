@@ -1,12 +1,12 @@
 ---
 name: dca-bot
 description: This skill should be used when the user wants to "dca into" a token, "buy X every day", set up a "recurring buy", "dollar cost average" into an asset, "schedule a buy", or "auto-buy on a dip". Buys a fixed amount into a token on a schedule, optionally only when a condition holds (for example only when ETH is below a price threshold). The host agent's scheduler wakes the skill on a cadence; each wake is one self-contained run.
-allowed-tools: Read, Write, Edit, Glob, Grep, Bash(npm:*), Bash(npx:*), Bash(curl:*), WebFetch, AskUserQuestion
+allowed-tools: Read, Write, Edit, Glob, Grep, Bash(uni quote:*), Bash(uni --version), Bash(uni --schema:*), Bash(npm:*), Bash(npx:*), Bash(curl:*), WebFetch, AskUserQuestion
 model: sonnet
 license: MIT
 metadata:
   author: uniswap
-  version: '0.2.0'
+  version: '0.3.0'
 prerequisites:
   - swap-integration
   - viem-integration
@@ -20,19 +20,19 @@ Dollar-cost-average a fixed amount into a token on a schedule on the operator's 
 
 ## Overview
 
-This is a thin strategy layer. It owns cadence, idempotency, the optional condition check, and guardrails. It does NOT own execution. Every quote, approval, swap, and signature is delegated to `swap-integration` and `viem-integration`. The skill never builds quote, approval, swap, or signing logic itself.
+This is a thin strategy layer. It owns cadence, idempotency, the optional condition check, and guardrails. It does NOT own execution. Every quote, approval, swap, and signature is delegated to the `uni` CLI (through `swap-integration`), with `viem-integration` for balance reads. The skill never builds quote, approval, swap, or signing logic itself.
 
 The skill does not run a scheduler. The host agent's scheduler (a cron entry or the runtime's wake mechanism) invokes the skill on a cadence. Each invocation is a single, self-contained run that reads state, decides whether to act, optionally acts, and writes state.
 
 ## Prerequisites
 
-- **swap-integration** (uniswap-trading): the only execution path. All swaps go through its Trading API flow (`check_approval` then `quote` then `swap`, then sign and broadcast). Do not reimplement any of it.
-- **viem-integration** (uniswap-viem): accounts, clients, signing, transaction broadcast, and receipt waiting.
+- **swap-integration** (uniswap-trading): the only execution path. All swaps go through the `uni` CLI (`uni quote`, then `uni swap`), falling back to its raw Trading API flow only where `../../references/execution-model.md` allows. Do not reimplement any of it.
+- **viem-integration** (uniswap-viem): balance reads, and accounts, clients, signing, and broadcast on the Trading API fallback path.
 
 Read these plugin references before acting and treat them as ground truth:
 
 - selected target-chain template: chainId, chain name, contract addresses, tradable token source, funding constraints, market-data availability, and template-specific caveats. For the reference Robinhood Chain template, see `../../references/robinhood-chain.md`.
-- `../../references/execution-model.md`: the Trading API requirement, execution modes, restrictions, and disclaimer rules.
+- `../../references/execution-model.md`: the `uni` commands, the Trading API fallback, execution modes, restrictions, and disclaimer rules.
 - `../../references/strategy-state.md`: the shared state file and scheduler pattern.
 
 ## Template inputs
@@ -67,11 +67,11 @@ Read the configured guardrails. If the per-run spend cap or per-period spend cap
 
 If a condition is configured (for example "only when the last daily candle is red"), evaluate it before buying:
 
-- Fetch the price needed for the condition from Uniswap: the Trading API `/quote` (via `swap-integration`). Do not use venue-specific APIs or non-Uniswap price feeds for execution data; see `../../references/execution-model.md` (Data and pricing). If the condition needs market data Uniswap does not expose, treat that data source as unavailable rather than adding an external dependency.
+- Fetch the price needed for the condition from Uniswap: `uni quote <tokenIn> <tokenOut> <amount> --chain <chainId> --format json` and read `outputAmount` (or the Trading API `/quote` on the fallback path). Do not use venue-specific APIs or non-Uniswap price feeds for execution data; see `../../references/execution-model.md` (Data and pricing). If the condition needs market data Uniswap does not expose, treat that data source as unavailable rather than adding an external dependency.
 - Evaluate the predicate (for example `price < 3000 USDC`).
 - If the condition is not met, record the evaluation, skip the buy, and exit. Skipping for an unmet condition is a normal outcome, not an error.
 
-Be honest about what is satisfiable today. A price-threshold condition (for example "only buy when ETH is below X") works out of the box, because the current price comes from the Trading API `/quote`.
+Be honest about what is satisfiable today. A price-threshold condition (for example "only buy when ETH is below X") works out of the box, because the current price comes from `uni quote`.
 
 ### Step 6: Guardrails
 
@@ -81,22 +81,29 @@ Also check the wallet can cover the buy: it must hold enough of the funding toke
 
 ### Step 7: Delegate the swap
 
-Hand execution to the `swap-integration` Trading API flow. Pass the target chain id and that chain's router / token addresses from the selected template. The skill MUST NOT build quote, approval, swap, or signing logic of its own; it only supplies parameters (swapper, tokenIn, tokenOut, amount, chain id) and reads back the result.
+Run the buy with `uni` (see `../../references/execution-model.md`), using the target chain id and token addresses from the selected template:
 
-If the selected template has RPC or raw-transaction constraints, treat them as template caveats. Skills always execute through the Trading API / router path regardless of chain, so router-compatible constraints should not block them.
+```bash
+uni swap <tokenIn> <tokenOut> <amount> --chain <chainId> --slippage <maxSlippagePct> --gas-speed normal --format json            # preview
+uni swap <tokenIn> <tokenOut> <amount> --chain <chainId> --slippage <maxSlippagePct> --gas-speed normal --format json --execute  # broadcast
+```
+
+In `confirm` mode, show the preview and add `--execute` only after the operator approves. In `autonomous` mode, add it only once every autonomous guardrail holds. The skill MUST NOT build quote, approval, swap, or signing logic of its own; it only supplies parameters (tokenIn, tokenOut, amount, chain id) and reads back `txHash` and `status`. If `uni` cannot run here, use the `swap-integration` Trading API fallback with the same parameters plus the swapper address.
+
+If the selected template has RPC or raw-transaction constraints, treat them as template caveats. Skills always execute through `uni` or the Trading API / router path regardless of chain, so router-compatible constraints should not block them.
 
 ### Step 8: Update state
 
-On a successful broadcast, write the current period, timestamp, and the resulting transaction hash to the state file so the next wake is idempotent. On failure, record the error and leave the period unmarked so a later wake can retry.
+On a successful broadcast, write the current period, timestamp, and the resulting transaction hash to the state file so the next wake is idempotent. On failure, follow the exit-code table in `../../references/execution-model.md`. A timeout (exit `67`), an integrity refusal (exit `70`) or any error that carries a `txHash` marks the period **pending**, with the hash, and counts against the spend caps: the next wake checks that transaction or the balance change and never runs `--execute` for a pending period. Only an error that cannot have reached the chain (bad input, no route, a network failure before submission) leaves the period unmarked for a later wake to retry.
 
 ## Execution mode
 
 The operator who runs the agent chooses an execution mode. See `../../references/execution-model.md` for the full model.
 
-| Mode                | Behavior                                                                                                                                                                   |
-| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `confirm` (default) | Ask the user to approve the transaction before broadcast via `AskUserQuestion`, showing token, amount, chain, and estimated gas. Reuses the `swap-integration` spend gate. |
-| `autonomous`        | Execute without per-transaction prompts, only within guardrails.                                                                                                           |
+| Mode                | Behavior                                                                                                                                                                                                     |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `confirm` (default) | Show the `uni swap` preview and ask the user to approve it via `AskUserQuestion` (token, amount, chain, wallet, estimated gas) before running it with `--execute`. Reuses the `swap-integration` spend gate. |
+| `autonomous`        | Run `uni swap --execute` without per-transaction prompts, only within guardrails.                                                                                                                            |
 
 Default to `confirm`. `autonomous` mode requires all of: a spend cap (per run and per period), a token allowlist, a dry-run first, and a kill switch. Without all four, fall back to `confirm`.
 

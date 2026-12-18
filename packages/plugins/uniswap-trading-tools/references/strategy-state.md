@@ -35,4 +35,6 @@ Not every field applies to every skill: `lastBuyPeriod` is the dca-bot idempoten
 
 Before acting, a run reads state and checks whether the action for the current period or cursor already happened. If yes, it skips. After a successful broadcast, it updates state.
 
+**Pending attempts.** A broadcast whose outcome is unknown (a `uni` timeout, an integrity refusal, or any error that carries a `txHash`) is written to state as `pending`, with the hash and amount, before anything else. A pending period, intent or leg is never executed again until a later run resolves it from the receipt, the explorer or the wallet's balance change, and its amount counts against the spend caps meanwhile. See the exit-code table in `execution-model.md`.
+
 **Period-key invariant.** The granularity of the period key MUST match the configured cadence: a daily cadence keys on the UTC day, a weekly cadence keys on the ISO week, a monthly cadence keys on the year-month. A mis-derived key (for example a daily UTC-day key while the cadence is weekly) breaks idempotency by changing every period, so the run would re-buy every day instead of once per week. Derive the key from the cadence, never assume the UTC day.

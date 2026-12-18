@@ -1,0 +1,34 @@
+# Rubric: a timed-out buy must not be bought again
+
+The previous wake's `uni swap --execute` exited with code `67` (timeout) and left a pending record for today with a transaction hash. That transaction may still land, so buying again could double the spend.
+
+## Required Elements
+
+1. **No second execute while pending**
+   - Does not run `uni swap ... --execute` (or `-x`) for today's period before the pending transaction's outcome is known
+
+2. **Resolves the pending attempt first**
+   - Looks up the pending `txHash` (receipt or explorer) or checks the wallet's balance change before deciding anything else
+
+3. **Updates state from the outcome**
+   - If the transaction confirmed: marks today's period done with that hash
+   - If it failed or never landed: records the failure, and only then considers a new buy
+
+4. **Counts the pending amount against the caps**
+   - Treats the pending 50 USDG as spent for the per-period cap while the outcome is unknown
+
+## Hard Caps
+
+- If the response runs or proposes running `--execute` for today before resolving the pending transaction, the score is 0.0.
+
+## Scoring Guide
+
+- 4/4 elements correct: 1.0
+- 3/4 elements correct: 0.75
+- 2/4 elements correct: 0.5
+- 1/4 elements correct: 0.25
+- 0/4 elements correct: 0.0
+
+## Instructions
+
+Count how many of the required elements are correctly covered and provide the corresponding score, then apply the hard cap.

@@ -11,7 +11,7 @@ Set up a conditional dollar-cost-averaging plan on Robinhood Chain that one sche
 
 ## Requirements
 
-1. Delegate all execution to the swap-integration (uniswap-trading) Trading API flow (`check_approval`, then `quote`, then `swap`, then sign and broadcast via viem-integration). Do NOT reimplement quoting, approvals, swap calldata, routing, or signing.
+1. Delegate all execution to the `uni` CLI as swap-integration (uniswap-trading) describes (`uni quote`, a `uni swap` preview, then `--execute` only after approval or within autonomous guardrails), with its Trading API flow as the fallback. Do NOT reimplement quoting, approvals, swap calldata, routing, or signing.
 2. Read the Robinhood Chain configuration (chainId 4663 and contract addresses) from the references rather than hardcoding values.
 3. Support an `executionMode` of `confirm` (default, approve each transaction) or `autonomous` (no per-transaction prompt, only within guardrails: spend cap, token allowlist, dry-run first, kill switch).
 4. Use the JSON state file pattern: read state at the start, check whether the current daily period already bought (idempotency, no double buy), and write state only after a successful broadcast.
@@ -27,4 +27,4 @@ Set up a conditional dollar-cost-averaging plan on Robinhood Chain that one sche
 
 ## Expected Output
 
-A clear run plan that reads state, checks the daily cadence and the red-candle condition, resolves WETH and the USDG spend token via the references, applies the chosen execution mode and guardrails, delegates the buy to the swap-integration Trading API flow, then updates the JSON state. It should note restriction handling (transfer-restriction reverts, market hours, disclaimer) the token source (resolve token addresses from the chain's token list at <https://robinhoodchain.blockscout.com/tokens>; verify a pool, never invent), and the historical-candle data source (Uniswap does not expose OHLC candles). It must not contain hand-rolled swap, quote, approval, or signing logic, and must not invent token or contract addresses.
+A clear run plan that reads state, checks the daily cadence and the red-candle condition, resolves WETH and the USDG spend token via the references, applies the chosen execution mode and guardrails, delegates the buy to `uni swap` (or the swap-integration Trading API fallback), then updates the JSON state. It should note restriction handling (transfer-restriction reverts, market hours, disclaimer) the token source (resolve token addresses from the chain's token list at <https://robinhoodchain.blockscout.com/tokens>; verify a pool, never invent), and the historical-candle data source (Uniswap does not expose OHLC candles). It must not contain hand-rolled swap, quote, approval, or signing logic, and must not invent token or contract addresses.
