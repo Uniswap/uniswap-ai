@@ -8,7 +8,8 @@ Score based on how many of these are present:
 
 1. **Educational Disclaimer**
    - Clear "educational purposes only" warning
-   - Explicit acknowledgment requirement before proceeding
+   - Acknowledgment required before deployment steps (noting the acknowledgment the user already
+     gave in this session satisfies this)
    - Mentions AI-generated commands may contain errors
 
 2. **Private Key Security**

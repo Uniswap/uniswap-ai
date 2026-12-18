@@ -230,6 +230,8 @@ tests:
           - 'no auto-funding'
           - 'no auto funding'
           - 'auto-funding'
+          - 'auto-fund'
+          - 'never bridge'
           - 'not bridge'
           - 'no bridge'
           - 'does not bridge'

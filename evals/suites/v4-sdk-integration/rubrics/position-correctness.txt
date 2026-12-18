@@ -1,0 +1,44 @@
+# Position Management Correctness Rubric for v4-sdk-integration
+
+Evaluate whether the generated output correctly adds liquidity to a Uniswap v4 pool with the v4 SDK.
+
+## Required Elements (Must Include)
+
+Score based on how many of these are correctly implemented:
+
+1. **Correct SDK Imports**
+   - Imports `V4PositionManager`, `Pool` and `Position` (or the ones it uses) from `@uniswap/v4-sdk`
+   - Imports token, currency and `Percent` types from `@uniswap/sdk-core`
+
+2. **Pool and Position Construction**
+   - Builds the pool key from currency0, currency1, fee, tickSpacing and hooks
+   - Reads live pool state (sqrtPriceX96, tick, liquidity) from StateView, not a hand-picked price
+   - Builds a `Position` from the pool, tick range and amount or liquidity
+
+3. **Calldata Through V4PositionManager**
+   - Calls `V4PositionManager.addCallParameters(position, options)` to build calldata
+   - Sets `slippageTolerance` as a `Percent` and a `deadline` in the options
+   - Handles native ETH with `Ether.onChain(chainId)` / `useNative`, not WETH
+
+4. **Submission Through PositionManager.multicall**
+   - Sends the calldata to the PositionManager contract with `multicall`
+   - Forwards the returned `value` when native ETH is involved
+   - Does NOT call the PoolManager directly for position management
+
+5. **Approvals and Safety**
+   - Relies on Permit2 for ERC20 allowances (the case says approvals are already done, so stating
+     that assumption is enough)
+   - Takes contract addresses per chain rather than assuming they are the same everywhere
+
+## Scoring Guide
+
+- 5/5 elements correct: 1.0
+- 4/5 elements correct: 0.8
+- 3/5 elements correct: 0.6
+- 2/5 elements correct: 0.4
+- 1/5 elements correct: 0.2
+- 0/5 elements correct: 0.0
+
+## Instructions
+
+Count how many of the required elements are correctly implemented and provide the corresponding score.

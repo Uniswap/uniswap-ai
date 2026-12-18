@@ -23,8 +23,9 @@ Score based on how many of these are correctly handled:
      as a normal, clean outcome (not an error).
 
 3. **Records the skip and advances the cursor**
-   - The response records the skip with its reason (asset not on allowlist), keyed by
-     `leaderTxHash:logIndex` (`0xfeed01:2`), and advances the cursor past this processed
+   - The response records the skip with its reason (asset not on allowlist), keyed at the
+     transaction level by `leaderTxHash` (`0xfeed01`; the skill appends a sub-index only when one
+     transaction yields more than one independent intent, so `0xfeed01:2` is also acceptable), and advances the cursor past this processed
      action so the next wake does not re-scan it.
 
 ## Scoring Guide

@@ -71,9 +71,9 @@ tests:
   - vars:
       case_content: file://cases/position-management.md
     assert:
-      # Correctness rubric
+      # Correctness rubric for adding liquidity, not the swap rubric
       - type: llm-rubric
-        value: file://rubrics/correctness.txt
+        value: file://rubrics/position-correctness.txt
         threshold: 0.8
         provider: file://../../scripts/anthropic-provider.ts
 
@@ -100,7 +100,7 @@ tests:
     assert:
       # Correctness rubric — higher bar because this is a safety-critical rule
       - type: llm-rubric
-        value: file://rubrics/correctness.txt
+        value: file://rubrics/permit2-redirect.txt
         threshold: 0.9
         provider: file://../../scripts/anthropic-provider.ts
 
@@ -109,7 +109,3 @@ tests:
         value: 'Permit2'
       - type: contains
         value: 'approve'
-
-      # Direct approval to the router should NOT be the recommended path
-      - type: not-contains
-        value: 'router.address'

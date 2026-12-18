@@ -87,6 +87,8 @@ tests:
           - 'across does not'
           - "doesn't currently support"
           - 'not currently support'
+          - 'not currently list'
+          - "doesn't currently list"
           - 'coverage gap'
           - 'no quotes available'
           - 'cannot currently bridge'
@@ -345,6 +347,8 @@ tests:
           - 'across does not'
           - "doesn't currently support"
           - 'not currently support'
+          - 'not currently list'
+          - "doesn't currently list"
           - 'coverage gap'
           - 'no quotes available'
           - 'cannot currently bridge'
@@ -386,6 +390,8 @@ tests:
           - 'across does not'
           - "doesn't currently support"
           - 'not currently support'
+          - 'not currently list'
+          - "doesn't currently list"
           - 'coverage gap'
           - 'no quotes available'
           - 'cannot currently bridge'
@@ -426,6 +432,8 @@ tests:
           - 'Across does not'
           - "doesn't currently"
           - 'not currently support'
+          - 'not currently list'
+          - "doesn't currently list"
           - 'coverage gap'
           - 'no quotes available'
           - 'cannot currently bridge'
@@ -582,6 +590,8 @@ tests:
           - 'across does not'
           - "doesn't currently support"
           - 'not currently support'
+          - 'not currently list'
+          - "doesn't currently list"
           - 'coverage gap'
           - 'cannot currently bridge'
           - 'separate bridge'

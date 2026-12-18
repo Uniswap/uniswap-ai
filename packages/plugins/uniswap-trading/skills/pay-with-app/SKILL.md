@@ -17,7 +17,7 @@ model: opus
 license: MIT
 metadata:
   author: uniswap
-  version: '1.0.0'
+  version: '1.0.1'
 ---
 
 # Pay With APP (OKX Agent Payments Protocol on X Layer)
@@ -195,6 +195,11 @@ esac
 
 > **REQUIRED:** You must have the user's source wallet address. Use
 > `AskUserQuestion` if not provided. Store as `WALLET_ADDRESS`.
+>
+> When the address is missing, ask for it and stop there. Say in a
+> sentence or two what happens next, but do not lay out a funding path,
+> step list or gate tables until the address is known: the right path
+> depends on what that wallet holds.
 
 ```bash
 ASSET_BALANCE=$(cast call "$X402_ASSET" \
@@ -365,6 +370,9 @@ the individual transactions inside it.
 > | Recipient    | <address>                                |
 > | Resource URL | <url the payment is bound to>            |
 > | Est. gas     | <amount + token>                         |
+>
+> Why this gate: <one line: what the step commits (a signature that
+> moves funds, an on-chain transfer) and that it cannot be undone>
 >
 > Then call AskUserQuestion("Proceed with <action>?")
 > and BLOCK on the user's reply. If anything other than an explicit
