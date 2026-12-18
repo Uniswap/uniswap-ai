@@ -185,7 +185,11 @@ Evals run automatically on PRs that modify:
 - `packages/plugins/**`
 - `evals/**`
 
-Each eval suite is a separate Nx project with `implicitDependencies` on its plugin. CI runs `nx affected -t eval` to select only suites whose dependencies changed. The Nx cache is persisted between CI runs via split `cache/restore` + `cache/save` (saves even on job failure), so suites whose inputs haven't changed since the last run are served from cache (no LLM API calls). Pass rate must be ≥85% for PR to pass. Results include inference cost tracking.
+Each eval suite is a separate Nx project with `implicitDependencies` on its plugin. CI runs `nx affected -t eval` to select only suites whose dependencies changed. The Nx cache is persisted between CI runs via split `cache/restore` + `cache/save` (saves even on job failure), so suites whose inputs haven't changed since the last run are served from cache (no LLM API calls).
+
+Pass rate must be ≥85% for PR to pass. Results include inference cost tracking.
+
+Eval code runs in the same process as the Anthropic credential, so on a pull request CI runs it as it is on the base branch: it restores `evals/scripts/` and every JS, TS or Python file a suite loads, and fails a suite that names another provider, loads a file the base branch lacks, uses inline code or a transform, or reads an environment variable in a template. A change to eval code takes effect once it merges, so land new eval code before the suite that uses it.
 
 ### Writing Good Eval Cases
 
