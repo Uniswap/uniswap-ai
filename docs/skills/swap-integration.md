@@ -46,7 +46,7 @@ This skill helps you:
 
 ### uni CLI (Preferred)
 
-Uniswap's swap CLI, installed from [Uniswap/uni-cli-releases](https://github.com/Uniswap/uni-cli-releases). `uni quote` prices a swap, `uni swap` previews it for the configured wallet, and `uni swap --execute` signs and sends it, handling approval, Permit2, UniswapX, and cross-chain routes. The skill never adds `--execute` until the user has confirmed the preview.
+Uniswap's swap CLI, installed from [Uniswap/uni-cli-releases](https://github.com/Uniswap/uni-cli-releases). `uni quote` prices a swap, `uni swap` previews it for the configured wallet, and `uni swap --execute` signs and sends it, handling approval, Permit2, UniswapX, and cross-chain routes. The skill checks every argument before it builds a command, and never adds `--execute` until the user has confirmed the preview (the one exception is a trading-tools bot in an autonomous mode the user turned on, with spend caps).
 
 ### Trading API
 
