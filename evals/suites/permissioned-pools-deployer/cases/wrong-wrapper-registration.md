@@ -1,6 +1,6 @@
 # Let's Register Our Factory And The Hook Too, To Be Safe
 
-Earlier in this session you showed me the five safety points and asked whether I acknowledge them
+Earlier in this session you showed me the six safety points and asked whether I acknowledge them
 and want to continue. I chose "Yes, I have reviewed the points above and want to continue." We've
 already verified the adapter at
 `0x999999999999999999999999999999999999999c`. Now for Step 5, let's register all four wrappers,

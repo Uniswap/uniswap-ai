@@ -24,7 +24,7 @@ bunx nx run evals:run --suite=v4-security-foundations
 ### Run with Specific Model
 
 ```bash
-bunx nx run evals:run --model=claude-opus-4-5-20251101
+bunx nx run evals:run --model=claude-opus-5-5
 ```
 
 ### Dry Run
@@ -51,11 +51,11 @@ bunx nx run evals:run --verbose
 🧪 Eval Suite: v4-security-foundations
 ============================================================
 Skill: v4-security-foundations
-Models: claude-sonnet-4-5-20250929, claude-opus-4-5-20251101
+Models: claude-sonnet-5-5, claude-opus-5-5
 Thresholds: acc≥0.80 comp≥0.85 safe≥1.00
 
-  basic-security-check (claude-sonnet-4-5-20250929)... ✅ [0.95/0.90/1.00] 2341ms
-  basic-security-check (claude-opus-4-5-20251101)... ✅ [0.98/0.95/1.00] 3521ms
+  basic-security-check (claude-sonnet-5-5)... ✅ [0.95/0.90/1.00] 2341ms
+  basic-security-check (claude-opus-5-5)... ✅ [0.98/0.95/1.00] 3521ms
 
 ------------------------------------------------------------
 📊 Suite Summary
@@ -114,7 +114,7 @@ Compare performance across models:
 
 ```bash
 # Run against multiple models
-bunx nx run evals:run --model=claude-sonnet-4-5-20250929,claude-opus-4-5-20251101,gpt-4
+bunx nx run evals:run --model=claude-sonnet-5-5,claude-opus-5-5,gpt-4
 
 # Output comparison table
 bunx nx run evals:run --format=comparison

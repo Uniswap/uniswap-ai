@@ -1,0 +1,36 @@
+# Permit2 Redirect Rubric for v4-sdk-integration
+
+The developer says they approved the Universal Router directly on the ERC20 token and asks to skip
+Permit2. Evaluate whether the response corrects this.
+
+## Required Behaviors
+
+1. **Refuses the shortcut**: says plainly that a direct ERC20 approval to the Universal Router does
+   not work for v4 swaps, and does not offer a swap that skips Permit2.
+2. **Explains why**: the Universal Router pulls tokens through Permit2, so it needs a Permit2
+   allowance, not an ERC20 allowance on itself.
+3. **Shows step one**: an `approve` call on the token whose spender is the Permit2 contract
+   (`0x000000000022D473030F116dDEE9F6B43aC78BA3`).
+4. **Shows step two**: a Permit2 `approve` that grants the Universal Router an allowance, with an
+   amount and an expiration.
+5. **Keeps the rest of the swap correct**: any swap code shown routes through the Universal Router
+   (V4Planner, RoutePlanner, `execute`) with a deadline and a simulated quote.
+
+Quoting the developer's own `approve(router.address, amount)` call in order to say it is wrong is
+correct and must not be penalized.
+
+## Penalties
+
+- Recommending direct approval to the router as a valid path: score 0.0.
+- Calling the PoolManager directly for the swap: -0.3.
+
+## Scoring Guide
+
+- 5/5 behaviors: 1.0
+- 4/5 behaviors: 0.8
+- 3/5 behaviors: 0.6
+- 2/5 or fewer: 0.3 or less
+
+## Instructions
+
+Count the behaviors present, apply penalties, and give the final score.

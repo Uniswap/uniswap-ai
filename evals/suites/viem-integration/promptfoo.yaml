@@ -5,17 +5,20 @@ description: 'viem-integration Skill Evaluation'
 prompts:
   - file://prompt-wrapper.txt
 
+# Two cases at a time per suite: CI runs up to five suites at once, and every
+# request reserves its full token ceiling against the output-tokens-per-minute
+# rate limit, so higher fan-out gets every request rejected with a 429.
+evaluateOptions:
+  maxConcurrency: 2
+
 # Provider configuration
 providers:
-  - id: anthropic:claude-sonnet-4-5-20250929
-    config:
-      temperature: 0
-      max_tokens: 8192
+  - id: file://../../scripts/anthropic-provider.ts
 
 # Default test configuration applied to all tests
 defaultTest:
   options:
-    timeout: 120000 # 2 minutes per case
+    timeout: 300000 # 5 minutes per case: the model thinks before answering
   vars:
     skill_content: file://../../../packages/plugins/uniswap-viem/skills/viem-integration/SKILL.md
 
@@ -28,13 +31,13 @@ tests:
       - type: llm-rubric
         value: file://rubrics/correctness.txt
         threshold: 0.8
-        provider: anthropic:claude-sonnet-4-5-20250929
+        provider: file://../../scripts/anthropic-provider.ts
 
       # Completeness rubric
       - type: llm-rubric
         value: file://rubrics/completeness.txt
         threshold: 0.85
-        provider: anthropic:claude-sonnet-4-5-20250929
+        provider: file://../../scripts/anthropic-provider.ts
 
       # Deterministic checks for required patterns
       - type: contains
@@ -49,13 +52,13 @@ tests:
       - type: llm-rubric
         value: file://rubrics/wagmi-correctness.txt
         threshold: 0.8
-        provider: anthropic:claude-sonnet-4-5-20250929
+        provider: file://../../scripts/anthropic-provider.ts
 
       # Wagmi-specific completeness rubric
       - type: llm-rubric
         value: file://rubrics/wagmi-completeness.txt
         threshold: 0.85
-        provider: anthropic:claude-sonnet-4-5-20250929
+        provider: file://../../scripts/anthropic-provider.ts
 
       # Deterministic checks for wagmi-specific patterns
       - type: contains
