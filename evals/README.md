@@ -279,6 +279,13 @@ Evals run automatically on PRs that modify:
 - `packages/plugins/**`
 - `evals/**`
 
+On a pull request, eval code runs as it is on the base branch, because it runs in the same process
+as the Anthropic credential. CI restores `evals/scripts/` and every JS, TS or Python file a suite
+loads from the base branch, and fails a suite that names any other provider, loads a file the base
+branch does not have, uses inline code or a transform, or reads an environment variable from a
+template. A change to eval code takes effect once it merges, so land new eval code before the suite that
+uses it.
+
 Pass rate must be ≥85% for PR to pass. Results include:
 
 - Per-suite pass/fail counts
